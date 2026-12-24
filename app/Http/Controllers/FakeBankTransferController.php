@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\BankTransfer;
 use App\Services\FakeBankService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,9 +23,7 @@ final class FakeBankTransferController extends Controller
 
         abort_if($idempotencyKey === null || $idempotencyKey === '', 400, 'Idempotency-Key is required.');
 
-        $existingTransfer = BankTransfer::query()
-            ->where('idempotency_key', $idempotencyKey)
-            ->first();
+        $existingTransfer = $this->bank->findByKey($idempotencyKey);
 
         if ($existingTransfer !== null && (
             $existingTransfer->account !== $data['account']
@@ -49,9 +46,7 @@ final class FakeBankTransferController extends Controller
 
     public function show(string $idempotencyKey): JsonResponse
     {
-        $transfer = BankTransfer::query()
-            ->where('idempotency_key', $idempotencyKey)
-            ->first();
+        $transfer = $this->bank->findByKey($idempotencyKey);
 
         if ($transfer === null) {
             return response()->json(['message' => 'Transfer not found.'], 404);

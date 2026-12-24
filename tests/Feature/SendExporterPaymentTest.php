@@ -9,7 +9,6 @@ use App\Enums\PaymentStatus;
 use App\Events\ExporterPaid;
 use App\Jobs\SendExporterPayment;
 use App\Models\Payment;
-use App\Services\FakeBankClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -30,7 +29,7 @@ final class SendExporterPaymentTest extends TestCase
         Event::fake();
         $payment = Payment::factory()->create();
 
-        (new SendExporterPayment($payment->id))->handle(app(FakeBankClient::class));
+        $this->app->call([new SendExporterPayment($payment->id), 'handle']);
 
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,
@@ -53,7 +52,7 @@ final class SendExporterPaymentTest extends TestCase
         $payment = Payment::factory()->create();
 
         try {
-            (new SendExporterPayment($payment->id))->handle(app(FakeBankClient::class));
+            $this->app->call([new SendExporterPayment($payment->id), 'handle']);
         } catch (\Throwable) {
         }
 
@@ -74,7 +73,7 @@ final class SendExporterPaymentTest extends TestCase
         ]);
         $payment = Payment::factory()->create(['status' => PaymentStatus::Unknown]);
 
-        (new SendExporterPayment($payment->id))->handle(app(FakeBankClient::class));
+        $this->app->call([new SendExporterPayment($payment->id), 'handle']);
 
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,
@@ -92,7 +91,7 @@ final class SendExporterPaymentTest extends TestCase
             'bank_transfer_id' => 'already-sent',
         ]);
 
-        (new SendExporterPayment($payment->id))->handle(app(FakeBankClient::class));
+        $this->app->call([new SendExporterPayment($payment->id), 'handle']);
 
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,

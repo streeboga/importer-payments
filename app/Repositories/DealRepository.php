@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\Deal;
+use App\Models\Payment;
+
+final class DealRepository
+{
+    public function findWithLock(int $id): Deal
+    {
+        return Deal::query()
+            ->with('importer')
+            ->lockForUpdate()
+            ->findOrFail($id);
+    }
+
+    public function updateStatus(Deal $deal, string $status): void
+    {
+        $deal->update(['status' => $status]);
+    }
+
+    public function paymentFor(int $dealId): ?Payment
+    {
+        return Payment::query()
+            ->where('deal_id', $dealId)
+            ->first();
+    }
+}

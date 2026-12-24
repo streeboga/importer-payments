@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\BankTransfer;
+use App\Repositories\BankTransferRepository;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 final class FakeBankClient
 {
+    public function __construct(private readonly BankTransferRepository $transfers) {}
+
     public function transfer(string $key, string $account, int $amountCnyFen): BankTransfer
     {
         $response = $this->http()->withHeaders([

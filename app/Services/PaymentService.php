@@ -11,17 +11,23 @@ use App\Exceptions\PaymentAlreadyStarted;
 use App\Jobs\SendExporterPayment;
 use App\Models\Deal;
 use App\Models\Payment;
+use App\Repositories\DealRepository;
+use App\Repositories\ImporterRepository;
+use App\Repositories\PaymentRepository;
 use Illuminate\Support\Facades\DB;
 
 final class PaymentService
 {
+    public function __construct(
+        private readonly DealRepository $deals,
+        private readonly ImporterRepository $importers,
+        private readonly PaymentRepository $payments,
+    ) {}
+
     public function start(Deal $deal): ?Payment
     {
         $payment = DB::transaction(function () use ($deal): ?Payment {
-            $deal = Deal::query()
-                ->whereKey($deal->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $deal = $this->deals->findWithLock($deal->id);
 
             if ($deal->status === DealStatus::Paid) {
                 return null;
@@ -31,18 +37,18 @@ final class PaymentService
                 throw new PaymentAlreadyStarted;
             }
 
-            $importer = $deal->importer()->lockForUpdate()->firstOrFail();
+            $importer = $deal->importer;
 
-            $debited = $importer->newQuery()
-                ->whereKey($importer->id)
-                ->where('balance_rub_kopeks', '>=', $deal->amount_rub_kopeks)
-                ->decrement('balance_rub_kopeks', $deal->amount_rub_kopeks);
+            $debited = $this->importers->debitBalance(
+                $importer->id,
+                $deal->amount_rub_kopeks,
+            );
 
             if ($debited !== 1) {
                 throw new InsufficientFunds;
             }
 
-            $payment = Payment::query()->create([
+            $payment = $this->payments->create([
                 'deal_id' => $deal->id,
                 'importer_id' => $importer->id,
                 'amount_rub_kopeks' => $deal->amount_rub_kopeks,
@@ -51,7 +57,7 @@ final class PaymentService
                 'status' => PaymentStatus::Pending,
             ]);
 
-            $deal->update(['status' => DealStatus::Processing]);
+            $this->deals->updateStatus($deal, DealStatus::Processing->value);
 
             return $payment;
         });

@@ -8,10 +8,11 @@ use App\Enums\PaymentStatus;
 use App\Events\ExporterPaid;
 use App\Models\BankTransfer;
 use App\Models\Payment;
+use App\Repositories\DealRepository;
+use App\Repositories\PaymentRepository;
 use App\Services\FakeBankClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -30,9 +31,12 @@ final class SendExporterPayment implements ShouldQueue
         return [10, 30, 120, 300];
     }
 
-    public function handle(FakeBankClient $bank): void
-    {
-        $payment = Payment::query()->with('deal.exporter')->findOrFail($this->paymentId);
+    public function handle(
+        FakeBankClient $bank,
+        PaymentRepository $payments,
+        DealRepository $deals,
+    ): void {
+        $payment = $payments->findWithLock($this->paymentId);
 
         if ($payment->status === PaymentStatus::Confirmed) {
             return;
@@ -50,7 +54,7 @@ final class SendExporterPayment implements ShouldQueue
                 return;
             }
 
-            $this->confirm($payment, $transfer);
+            $this->confirm($payment, $transfer, $payments, $deals);
 
             return;
         }
@@ -62,13 +66,9 @@ final class SendExporterPayment implements ShouldQueue
                 $payment->amount_cny_fen,
             );
         } catch (Throwable $exception) {
-            Payment::query()
-                ->whereKey($payment->id)
-                ->where('status', '!=', PaymentStatus::Confirmed->value)
-                ->update([
-                    'status' => PaymentStatus::Unknown,
-                    'error_code' => 'bank_result_unknown',
-                ]);
+            $payments->updateStatus($payment->id, PaymentStatus::Unknown->value, [
+                'error_code' => 'bank_result_unknown',
+            ]);
 
             Log::critical('Payment needs bank reconciliation.', [
                 'payment_id' => $payment->id,
@@ -79,29 +79,24 @@ final class SendExporterPayment implements ShouldQueue
             throw $exception;
         }
 
-        $this->confirm($payment, $transfer);
+        $this->confirm($payment, $transfer, $payments, $deals);
     }
 
-    private function confirm(Payment $payment, BankTransfer $transfer): void
-    {
-        DB::transaction(function () use ($payment, $transfer): void {
-            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+    private function confirm(
+        Payment $payment,
+        BankTransfer $transfer,
+        PaymentRepository $payments,
+        DealRepository $deals,
+    ): void {
+        $payments->updateStatus($payment->id, PaymentStatus::Confirmed->value, [
+            'bank_transfer_id' => $transfer->id,
+            'confirmed_at' => now(),
+            'error_code' => null,
+        ]);
 
-            if ($payment->status === PaymentStatus::Confirmed) {
-                return;
-            }
+        $deal = $payment->deal;
+        $deals->updateStatus($deal, 'paid');
 
-            $payment->update([
-                'status' => PaymentStatus::Confirmed,
-                'bank_transfer_id' => $transfer->id,
-                'confirmed_at' => now(),
-                'error_code' => null,
-            ]);
-
-            $deal = $payment->deal;
-            $deal->update(['status' => 'paid']);
-
-            ExporterPaid::dispatch($deal->id);
-        });
+        ExporterPaid::dispatch($deal->id);
     }
 }
