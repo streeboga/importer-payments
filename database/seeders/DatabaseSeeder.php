@@ -46,7 +46,7 @@ class DatabaseSeeder extends Seeder
         Deal::factory()->create([
             'importer_id' => $importer->id,
             'exporter_id' => $exporters[1]->id,
-            'status' => DealStatus::Processing,
+            'status' => DealStatus::Pending,
             'amount_rub_kopeks' => 430_000,
             'amount_cny_fen' => 5_800,
         ]);
