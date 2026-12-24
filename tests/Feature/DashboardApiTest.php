@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\DealStatus;
+use App\Enums\PaymentStatus;
+use App\Jobs\SendExporterPayment;
+use App\Models\BankTransfer;
+use App\Models\Deal;
+use App\Models\Payment;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+final class DashboardApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_dashboard_returns_kpis_and_deals(): void
+    {
+        $deal = Deal::factory()->create(['status' => DealStatus::Processing]);
+        Payment::factory()->create(['deal_id' => $deal->id, 'importer_id' => $deal->importer_id]);
+
+        $response = $this->getJson('/api/dashboard');
+
+        $response->assertOk()
+            ->assertJsonFragment(['id' => $deal->id])
+            ->assertJsonPath('data.deals.0.exporter.bank_account', $deal->exporter->bank_account)
+            ->assertJsonStructure(['data' => ['balance_rub_kopeks', 'deals', 'payments_count']]);
+    }
+
+    public function test_payment_status_endpoint_returns_whitelisted_data(): void
+    {
+        $payment = Payment::factory()->create(['status' => PaymentStatus::Confirmed]);
+
+        $this->getJson('/api/payments/'.$payment->id)
+            ->assertOk()
+            ->assertJsonPath('data.id', $payment->id)
+            ->assertJsonPath('data.status', PaymentStatus::Confirmed->value)
+            ->assertJsonMissing(['idempotency_key' => $payment->idempotency_key]);
+    }
+
+    public function test_bank_endpoints_and_activity_return_public_data(): void
+    {
+        $payment = Payment::factory()->create();
+        $transfer = BankTransfer::factory()->create();
+        $account = $payment->deal->exporter->bank_account;
+
+        $this->getJson('/api/bank/accounts')
+            ->assertOk()
+            ->assertJsonPath('data.0.account', $account);
+
+        $this->getJson('/api/bank/transactions')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $transfer->id)
+            ->assertJsonMissing(['idempotency_key' => $transfer->idempotency_key]);
+
+        $this->getJson('/api/activity')
+            ->assertOk()
+            ->assertJsonPath('data.0.payment_id', $payment->id)
+            ->assertJsonPath('data.0.status', PaymentStatus::Pending->value)
+            ->assertJsonMissing(['idempotency_key' => $payment->idempotency_key]);
+    }
+
+    public function test_payment_start_reuses_payment_for_same_idempotency_key(): void
+    {
+        Queue::fake();
+        $deal = Deal::factory()->create();
+        $headers = ['Idempotency-Key' => 'dashboard-attempt-1'];
+
+        $first = $this->withHeaders($headers)->postJson('/deals/'.$deal->id.'/pay');
+        $second = $this->withHeaders($headers)->postJson('/deals/'.$deal->id.'/pay');
+
+        $first->assertAccepted();
+        $second->assertAccepted()->assertJsonPath('payment_id', $first->json('payment_id'));
+        Queue::assertPushed(SendExporterPayment::class, 2);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_payment_endpoint_returns_not_found_for_unknown_payment(): void
+    {
+        $this->getJson('/api/payments/999')->assertNotFound();
+    }
+}

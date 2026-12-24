@@ -13,6 +13,16 @@ final class PaymentRepository
         return Payment::query()->create($attributes);
     }
 
+    public function find(int $id): Payment
+    {
+        return Payment::query()->findOrFail($id);
+    }
+
+    public function forDeal(int $dealId): ?Payment
+    {
+        return Payment::query()->where('deal_id', $dealId)->first();
+    }
+
     public function findWithLock(int $id): Payment
     {
         return Payment::query()

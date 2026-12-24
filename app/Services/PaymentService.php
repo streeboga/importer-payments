@@ -24,9 +24,9 @@ final class PaymentService
         private readonly PaymentRepository $payments,
     ) {}
 
-    public function start(Deal $deal): ?Payment
+    public function start(Deal $deal, ?string $idempotencyKey = null): ?Payment
     {
-        $payment = DB::transaction(function () use ($deal): ?Payment {
+        $payment = DB::transaction(function () use ($deal, $idempotencyKey): ?Payment {
             $deal = $this->deals->findWithLock($deal->id);
 
             if ($deal->status === DealStatus::Paid) {
@@ -34,6 +34,12 @@ final class PaymentService
             }
 
             if ($deal->status !== DealStatus::Pending) {
+                $existingPayment = $this->payments->forDeal($deal->id);
+
+                if ($existingPayment !== null && ($idempotencyKey === null || $existingPayment->idempotency_key === $idempotencyKey)) {
+                    return $existingPayment;
+                }
+
                 throw new PaymentAlreadyStarted;
             }
 
@@ -53,7 +59,7 @@ final class PaymentService
                 'importer_id' => $importer->id,
                 'amount_rub_kopeks' => $deal->amount_rub_kopeks,
                 'amount_cny_fen' => $deal->amount_cny_fen,
-                'idempotency_key' => 'deal-payment:'.$deal->id,
+                'idempotency_key' => $idempotencyKey ?? 'deal-payment:'.$deal->id,
                 'status' => PaymentStatus::Pending,
             ]);
 
