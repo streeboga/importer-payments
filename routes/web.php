@@ -12,7 +12,7 @@ Route::get('/', function () {
 
 Route::post('/deals/{deal}/pay', PaymentController::class);
 
-if (app()->environment('testing')) {
+if (app()->environment(['local', 'testing'])) {
     Route::post('/fake-bank/transfers', FakeBankTransferController::class);
     Route::get('/fake-bank/transfers/{idempotencyKey}', [FakeBankTransferController::class, 'show']);
 }
