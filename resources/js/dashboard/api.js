@@ -21,6 +21,8 @@ export const dashboardQuery = () => request('/api/dashboard');
 export const accountsQuery = () => request('/api/bank/accounts');
 export const transactionsQuery = () => request('/api/bank/transactions');
 export const activityQuery = () => request('/api/activity');
+export const createDeal = (payload) => request('/api/deals', { method: 'POST', body: JSON.stringify(payload) });
+export const topUpAccount = (accountId, amountCnyFen) => request(`/api/bank/accounts/${accountId}/top-up`, { method: 'POST', body: JSON.stringify({ amount_cny_fen: amountCnyFen }) });
 
 export const payDeal = (dealId) => request(`/deals/${dealId}/pay`, {
     method: 'POST',

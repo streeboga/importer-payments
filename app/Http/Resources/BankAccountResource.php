@@ -15,6 +15,7 @@ final class BankAccountResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'account' => $this->bank_account,
+            'balance_cny_fen' => $this->balance_cny_fen,
         ];
     }
 }

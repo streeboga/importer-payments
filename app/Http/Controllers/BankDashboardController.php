@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TopUpBankAccountRequest;
 use App\Http\Resources\BankAccountResource;
-use App\Http\Resources\BankTransferResource;
-use App\Services\BankDashboardService;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use App\Services\BankAccountTopUpService;
+use Illuminate\Http\JsonResponse;
 
 final class BankDashboardController extends Controller
 {
-    public function __construct(private readonly BankDashboardService $bank) {}
+    public function __construct(private readonly BankAccountTopUpService $accounts) {}
 
-    public function accounts(): AnonymousResourceCollection
+    public function topUp(TopUpBankAccountRequest $request, int $exporter): JsonResponse
     {
-        return BankAccountResource::collection($this->bank->accounts());
-    }
-
-    public function transactions(): AnonymousResourceCollection
-    {
-        return BankTransferResource::collection($this->bank->transactions());
+        return (new BankAccountResource($this->accounts->topUp($exporter, $request->validated('amount_cny_fen'))))->response();
     }
 }
