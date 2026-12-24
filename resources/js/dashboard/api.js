@@ -18,6 +18,9 @@ async function request(path, options = {}) {
 }
 
 export const dashboardQuery = () => request('/api/dashboard');
+export const accountsQuery = () => request('/api/bank/accounts');
+export const transactionsQuery = () => request('/api/bank/transactions');
+export const activityQuery = () => request('/api/activity');
 
 export const payDeal = (dealId) => request(`/deals/${dealId}/pay`, {
     method: 'POST',

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
-import { dashboardQuery, payDeal } from './api';
+import { accountsQuery, activityQuery, dashboardQuery, payDeal, transactionsQuery } from './api';
 
 const money = (minor, currency) => `${(Number(minor ?? 0) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2 })} ${currency}`;
 
@@ -32,18 +32,26 @@ function Panel({ eyebrow, title, children, className = '' }) {
 
 export default function Dashboard() {
     const queryClient = useQueryClient();
-    const { data, isLoading, isError, error } = useQuery({ queryKey: ['dashboard'], queryFn: dashboardQuery, refetchInterval: 5000 });
-    const mutation = useMutation({ mutationFn: payDeal, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dashboard'] }) });
+    const dashboardResult = useQuery({ queryKey: ['dashboard'], queryFn: dashboardQuery, refetchInterval: 5000 });
+    const accountsResult = useQuery({ queryKey: ['bank-accounts'], queryFn: accountsQuery, refetchInterval: 5000 });
+    const transactionsResult = useQuery({ queryKey: ['bank-transactions'], queryFn: transactionsQuery, refetchInterval: 5000 });
+    const activityResult = useQuery({ queryKey: ['activity'], queryFn: activityQuery, refetchInterval: 5000 });
+    const mutation = useMutation({ mutationFn: payDeal, onSuccess: () => queryClient.invalidateQueries() });
 
-    if (isLoading) return <main className="grid min-h-screen place-items-center bg-[#07111f] text-slate-300">Loading payment console…</main>;
-    if (isError) return <main className="grid min-h-screen place-items-center bg-[#07111f] p-6 text-rose-300">Dashboard unavailable: {error.message}</main>;
+    if (dashboardResult.isLoading) return <main className="grid min-h-screen place-items-center bg-[#07111f] text-slate-300">Loading payment console…</main>;
+    if (dashboardResult.isError) return <main className="grid min-h-screen place-items-center bg-[#07111f] p-6 text-rose-300">Dashboard unavailable: {dashboardResult.error.message}</main>;
 
-    const dashboard = data?.data ?? data ?? {};
+    const dashboard = dashboardResult.data?.data ?? dashboardResult.data ?? {};
     const deals = dashboard.deals ?? [];
-    const accounts = dashboard.accounts ?? [];
-    const transactions = dashboard.transactions ?? [];
-    const activity = dashboard.activity ?? [];
-    const stats = dashboard.stats ?? {};
+    const accounts = accountsResult.data?.data ?? [];
+    const transactions = transactionsResult.data?.data ?? [];
+    const activity = activityResult.data?.data ?? [];
+    const stats = {
+        balance_rub_kopeks: dashboard.balance_rub_kopeks,
+        deals_count: deals.length,
+        confirmed_count: activity.filter((item) => item.status === 'confirmed').length,
+        unknown_count: activity.filter((item) => item.status === 'unknown').length,
+    };
     const columns = [
         { accessorKey: 'id', header: 'Deal' },
         { accessorKey: 'exporter', header: 'Exporter', cell: ({ getValue }) => getValue()?.name ?? getValue() ?? '—' },
