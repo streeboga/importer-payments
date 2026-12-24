@@ -31,7 +31,7 @@ return [
     ],
 
     'fake_bank' => [
-        'url' => env('FAKE_BANK_URL', 'http://localhost'),
+        'url' => env('FAKE_BANK_URL', config('app.url')),
     ],
 
     'slack' => [

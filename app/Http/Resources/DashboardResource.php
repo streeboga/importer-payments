@@ -20,10 +20,20 @@ final class DashboardResource extends JsonResource
                 'amount_cny_fen' => $deal->amount_cny_fen,
                 'status' => $deal->status->value,
                 'exporter' => [
+                    'id' => $deal->exporter->id,
                     'name' => $deal->exporter->name,
                     'bank_account' => $deal->exporter->bank_account,
                 ],
                 'payment_id' => $deal->payment?->id,
+            ])->values()->all(),
+            'importers' => collect($this->resource['importers'])->map(fn ($item): array => [
+                'id' => $item->id,
+                'name' => $item->name,
+            ])->values()->all(),
+            'exporters' => collect($this->resource['exporters'])->map(fn ($item): array => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'bank_account' => $item->bank_account,
             ])->values()->all(),
         ];
     }

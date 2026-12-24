@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\Deal;
+use App\Models\Exporter;
 use App\Models\Importer;
 use App\Models\Payment;
 use Illuminate\Support\Collection;
@@ -25,5 +26,15 @@ final class DashboardRepository
     public function paymentsCount(): int
     {
         return Payment::query()->count();
+    }
+
+    public function importers(): Collection
+    {
+        return Importer::query()->orderBy('name')->get();
+    }
+
+    public function exporters(): Collection
+    {
+        return Exporter::query()->orderBy('name')->get();
     }
 }

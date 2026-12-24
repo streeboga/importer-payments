@@ -1,11 +1,17 @@
+function xsrfToken() {
+    return decodeURIComponent(document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+}
+
 async function request(path, options = {}) {
+    const method = options.method ?? 'GET';
     const response = await fetch(path, {
+        ...options,
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
+            ...(method === 'GET' ? {} : { 'X-XSRF-TOKEN': xsrfToken() }),
             ...options.headers,
         },
-        ...options,
     });
 
     const payload = await response.json().catch(() => ({}));

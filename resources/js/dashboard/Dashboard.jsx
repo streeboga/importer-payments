@@ -27,14 +27,14 @@ function Table({ columns, data, empty = 'Нет записей.', onRowClick }) 
 
     if (data.length === 0) return <p className="px-5 py-8 text-sm text-slate-400">{empty}</p>;
 
-    return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50/80 text-xs uppercase tracking-wider text-slate-400"><tr>{table.getHeaderGroups()[0].headers.map((header) => <th className="px-5 py-3 font-medium" key={header.id}>{flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{table.getRowModel().rows.map((row) => <tr className={`cursor-pointer transition hover:bg-violet-50/50 ${onRowClick ? 'hover:shadow-sm' : ''}`} key={row.id} onClick={() => onRowClick?.(row.original)}>{row.getVisibleCells().map((cell) => <td className="px-5 py-4 text-slate-600" key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>;
+    return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50/80 text-xs uppercase tracking-wider text-slate-400"><tr>{table.getHeaderGroups()[0].headers.map((header) => <th className="px-5 py-3 font-medium" key={header.id}>{flexRender(header.column.columnDef.header, header.getContext())}</th>)}</tr></thead><tbody>{table.getRowModel().rows.map((row) => <tr className={`cursor-pointer transition hover:bg-slate-50 ${onRowClick ? 'hover:shadow-sm' : ''}`} key={row.id} onClick={() => onRowClick?.(row.original)}>{row.getVisibleCells().map((cell) => <td className="px-5 py-4 text-slate-600" key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>)}</tr>)}</tbody></table></div>;
 }
 
 function Panel({ eyebrow, title, children, className = '', pastel = 'bg-white' }) {
-    return <section className={`overflow-hidden rounded-3xl ${pastel} shadow-[0_8px_30px_rgba(99,102,241,0.06)] ${className}`}><div className="px-5 py-4"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-500">{eyebrow}</p><h2 className="mt-1 text-lg font-semibold text-slate-800">{title}</h2></div>{children}</section>;
+    return <section className={`overflow-hidden rounded-xl ${pastel} shadow-sm ${className}`}><div className="px-5 py-4"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">{eyebrow}</p><h2 className="mt-1 text-lg font-semibold text-slate-800">{title}</h2></div>{children}</section>;
 }
 
-const pastelCycle = ['bg-white', 'bg-violet-50/60', 'bg-sky-50/60', 'bg-emerald-50/60', 'bg-amber-50/60', 'bg-rose-50/60'];
+
 
 export default function Dashboard() {
     const queryClient = useQueryClient();
@@ -78,7 +78,7 @@ export default function Dashboard() {
         { accessorKey: 'exporter', header: 'Поставщик', cell: ({ getValue }) => getValue()?.name ?? getValue() ?? '—' },
         { accessorKey: 'amount_rub_kopeks', header: 'Сумма', cell: ({ getValue }) => money(getValue(), '₽') },
         { accessorKey: 'status', header: 'Статус', cell: ({ getValue }) => <Status value={getValue()} /> },
-        { id: 'action', header: '', cell: ({ row }) => <button disabled={payMutation.isPending || row.original.status !== 'pending'} onClick={(e) => { e.stopPropagation(); payMutation.mutate(row.original.id); }} className="rounded-xl bg-violet-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40">{payMutation.isPending ? '…' : 'Оплатить'}</button> },
+        { id: 'action', header: '', cell: ({ row }) => <button disabled={payMutation.isPending || row.original.status !== 'pending'} onClick={(e) => { e.stopPropagation(); payMutation.mutate(row.original.id); }} className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">{payMutation.isPending ? '…' : 'Оплатить'}</button> },
     ];
     const transactionColumns = [
         { accessorKey: 'account', header: 'Счёт' },
@@ -106,7 +106,7 @@ export default function Dashboard() {
                 ['Статус', <Status key="s" value={data.status} />],
                 ['Payment ID', data.payment_id],
             ]} />
-            {data.status === 'pending' && <button onClick={() => payMutation.mutate(data.id)} disabled={payMutation.isPending} className="mt-4 w-full rounded-2xl bg-violet-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-600 disabled:opacity-50">{payMutation.isPending ? 'Отправка…' : 'Оплатить поставщику'}</button>}
+            {data.status === 'pending' && <button onClick={() => payMutation.mutate(data.id)} disabled={payMutation.isPending} className="mt-4 w-full rounded-lg bg-slate-800 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50">{payMutation.isPending ? 'Отправка…' : 'Оплатить поставщику'}</button>}
         </>;
 
         if (type === 'account') return <>
@@ -144,23 +144,23 @@ export default function Dashboard() {
         <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
             <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-violet-500">Importer payments / public demo</p>
+                    <p className="mb-3 text-xs font-bold uppercase tracking-[0.3em] text-slate-500">Importer payments / public demo</p>
                     <h1 className="text-4xl font-semibold tracking-tight text-slate-800">Панель управления платежами</h1>
                     <p className="mt-2 max-w-xl text-slate-400">Атомарные списания, идемпотентные банковские переводы и статусы сверки.</p>
                 </div>
                 <div className="flex gap-3">
-                    <button onClick={() => setShowCreateDeal(!showCreateDeal)} className="rounded-2xl bg-violet-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-600">+ Сделка</button>
-                    <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-right">
+                    <button onClick={() => setShowCreateDeal(!showCreateDeal)} className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">+ Сделка</button>
+                    <div className="rounded-lg bg-slate-100 px-4 py-3 text-right">
                         <p className="text-xs text-slate-400">Окружение</p>
-                        <p className="mt-1 font-mono text-sm text-emerald-600">FAKE BANK · LIVE</p>
+                        <p className="mt-1 font-mono text-sm text-slate-700">FAKE BANK · LIVE</p>
                     </div>
                 </div>
             </header>
 
-            {showCreateDeal && <div className="mb-6 rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(99,102,241,0.06)]"><h3 className="mb-4 text-sm font-semibold text-slate-700">Новая сделка</h3><DealForm importers={dashboard.importers ?? []} exporters={dashboard.exporters ?? []} onSubmit={(form) => dealMutation.mutate(form)} busy={dealMutation.isPending} />{dealMutation.isError && <p className="mt-3 text-sm text-rose-500">{dealMutation.error.message}</p>}</div>}
+            {showCreateDeal && <div className="mb-6 rounded-xl bg-white p-6 shadow-sm"><h3 className="mb-4 text-sm font-semibold text-slate-700">Новая сделка</h3><DealForm importers={dashboard.importers ?? []} exporters={dashboard.exporters ?? []} onSubmit={(form) => dealMutation.mutate(form)} busy={dealMutation.isPending} />{dealMutation.isError && <p className="mt-3 text-sm text-rose-500">{dealMutation.error.message}</p>}</div>}
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[['Доступный баланс', money(stats.balance_rub_kopeks, '₽'), 'Кошелёк импортёра', 'bg-violet-50'], ['Сделки', stats.deals_count, 'Отслеживаемые поставки', 'bg-sky-50'], ['Подтверждено', stats.confirmed_count, 'Завершённые платежи', 'bg-emerald-50'], ['Требуют проверки', stats.unknown_count, 'Неизвестный результат', 'bg-amber-50']].map(([label, value, hint, bg]) => <div className={`rounded-3xl ${bg} p-5`} key={label}><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-2xl font-semibold tracking-tight text-slate-800">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>)}
+                {[['Доступный баланс', money(stats.balance_rub_kopeks, '₽'), 'Кошелёк импортёра', 'bg-white'], ['Сделки', stats.deals_count, 'Отслеживаемые поставки', 'bg-white'], ['Подтверждено', stats.confirmed_count, 'Завершённые платежи', 'bg-white'], ['Требуют проверки', stats.unknown_count, 'Неизвестный результат', 'bg-white']].map(([label, value, hint, bg]) => <div className={`rounded-xl ${bg} p-5`} key={label}><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-2xl font-semibold tracking-tight text-slate-800">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>)}
             </div>
 
             <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
@@ -168,18 +168,18 @@ export default function Dashboard() {
                     <Table columns={dealColumns} data={deals} empty="Нет сделок." onRowClick={openDeal} />
                     {payMutation.isError && <p className="px-5 py-3 text-sm text-rose-500">{payMutation.error.message}</p>}
                 </Panel>
-                <Panel eyebrow="02 / fake bank" title="Банковские счета" pastel="bg-violet-50/60">
+                <Panel eyebrow="02 / fake bank" title="Банковские счета" pastel="bg-white">
                     <div className="grid gap-3 p-5">
-                        {accounts.length ? accounts.map((account, i) => <button key={account.id ?? account.account} onClick={() => openAccount(account)} className={`flex items-center justify-between rounded-2xl ${pastelCycle[i % pastelCycle.length]} p-4 text-left transition hover:shadow-md`}><div><p className="font-medium text-slate-800">{account.name ?? account.account}</p><p className="mt-1 font-mono text-xs text-slate-400">{account.account}</p></div><p className="font-semibold text-emerald-600">{money(account.balance_cny_fen, '¥')}</p></button>) : <p className="text-sm text-slate-400">Нет счетов.</p>}
+                        {accounts.length ? accounts.map((account, i) => <button key={account.id ?? account.account} onClick={() => openAccount(account)} className={`flex items-center justify-between rounded-lg bg-slate-50 p-4 text-left transition hover:shadow-md`}><div><p className="font-medium text-slate-800">{account.name ?? account.account}</p><p className="mt-1 font-mono text-xs text-slate-400">{account.account}</p></div><p className="font-semibold text-slate-700">{money(account.balance_cny_fen, '¥')}</p></button>) : <p className="text-sm text-slate-400">Нет счетов.</p>}
                     </div>
                 </Panel>
             </div>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-2">
-                <Panel eyebrow="03 / внешний реестр" title="Банковские транзакции" pastel="bg-sky-50/60">
+                <Panel eyebrow="03 / внешний реестр" title="Банковские транзакции" pastel="bg-white">
                     <Table columns={transactionColumns} data={transactions} empty="Нет переводов." onRowClick={openTransaction} />
                 </Panel>
-                <Panel eyebrow="04 / наблюдаемость" title="Попытки списания" pastel="bg-emerald-50/60">
+                <Panel eyebrow="04 / наблюдаемость" title="Попытки списания" pastel="bg-white">
                     <Table columns={activityColumns} data={activity} empty="Нет попыток." onRowClick={openActivity} />
                 </Panel>
             </div>

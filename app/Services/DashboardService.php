@@ -16,6 +16,8 @@ final class DashboardService
             'balance_rub_kopeks' => $this->dashboard->importer()->balance_rub_kopeks,
             'payments_count' => $this->dashboard->paymentsCount(),
             'deals' => $this->dashboard->deals(),
+            'importers' => $this->dashboard->importers(),
+            'exporters' => $this->dashboard->exporters(),
         ];
     }
 }
