@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DealStatus;
+use App\Enums\PaymentStatus;
+use App\Exceptions\InsufficientFunds;
+use App\Exceptions\PaymentAlreadyStarted;
+use App\Jobs\SendExporterPayment;
+use App\Models\Deal;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
+
+final class PaymentService
+{
+    public function start(Deal $deal): ?Payment
+    {
+        $payment = DB::transaction(function () use ($deal): ?Payment {
+            $deal = Deal::query()
+                ->whereKey($deal->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($deal->status === DealStatus::Paid) {
+                return null;
+            }
+
+            if ($deal->status !== DealStatus::Pending) {
+                throw new PaymentAlreadyStarted;
+            }
+
+            $importer = $deal->importer()->lockForUpdate()->firstOrFail();
+
+            $debited = $importer->newQuery()
+                ->whereKey($importer->id)
+                ->where('balance_rub_kopeks', '>=', $deal->amount_rub_kopeks)
+                ->decrement('balance_rub_kopeks', $deal->amount_rub_kopeks);
+
+            if ($debited !== 1) {
+                throw new InsufficientFunds;
+            }
+
+            $payment = Payment::query()->create([
+                'deal_id' => $deal->id,
+                'importer_id' => $importer->id,
+                'amount_rub_kopeks' => $deal->amount_rub_kopeks,
+                'amount_cny_fen' => $deal->amount_cny_fen,
+                'idempotency_key' => 'deal-payment:'.$deal->id,
+                'status' => PaymentStatus::Pending,
+            ]);
+
+            $deal->update(['status' => DealStatus::Processing]);
+
+            return $payment;
+        });
+
+        if ($payment !== null) {
+            SendExporterPayment::dispatch($payment->id)->afterCommit();
+        }
+
+        return $payment;
+    }
+}

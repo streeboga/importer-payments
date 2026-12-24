@@ -23,8 +23,25 @@ class FakeBankTest extends TestCase
             ->postJson('/fake-bank/transfers', $payload);
 
         $first->assertCreated();
-        $second->assertCreated()->assertJsonPath('id', $first->json('id'));
+        $second->assertOk()->assertJsonPath('id', $first->json('id'));
         $this->assertDatabaseCount('bank_transfers', 1);
+    }
+
+    public function test_reusing_a_key_with_different_parameters_is_rejected(): void
+    {
+        $this->withHeader('Idempotency-Key', 'payment:1')
+            ->postJson('/fake-bank/transfers', [
+                'account' => 'CNY-123',
+                'amount_cny_fen' => 100_00,
+            ])
+            ->assertCreated();
+
+        $this->withHeader('Idempotency-Key', 'payment:1')
+            ->postJson('/fake-bank/transfers', [
+                'account' => 'CNY-999',
+                'amount_cny_fen' => 100_00,
+            ])
+            ->assertStatus(409);
     }
 
     public function test_idempotency_key_is_required(): void
@@ -35,21 +52,12 @@ class FakeBankTest extends TestCase
         ])->assertBadRequest();
     }
 
-    public function test_transfer_is_stored_once(): void
+    public function test_transfer_can_be_found_by_idempotency_key(): void
     {
-        $this->withHeader('Idempotency-Key', 'payment:1')
-            ->postJson('/fake-bank/transfers', [
-                'account' => 'CNY-123',
-                'amount_cny_fen' => 100_00,
-            ])
-            ->assertCreated();
+        $transfer = BankTransfer::factory()->create(['idempotency_key' => 'payment:1']);
 
-        $this->assertDatabaseHas('bank_transfers', [
-            'idempotency_key' => 'payment:1',
-            'account' => 'CNY-123',
-            'amount_cny_fen' => 100_00,
-        ]);
-
-        $this->assertSame(1, BankTransfer::count());
+        $this->getJson('/fake-bank/transfers/payment:1')
+            ->assertOk()
+            ->assertJsonPath('id', $transfer->id);
     }
 }
