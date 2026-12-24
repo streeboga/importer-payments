@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
 use App\Enums\PaymentStatus;
@@ -99,7 +101,7 @@ final class SendExporterPayment implements ShouldQueue
             $deal = $payment->deal;
             $deal->update(['status' => 'paid']);
 
-            ExporterPaid::dispatch($deal)->afterCommit();
+            ExporterPaid::dispatch($deal->id);
         });
     }
 }

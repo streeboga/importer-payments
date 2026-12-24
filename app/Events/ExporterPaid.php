@@ -1,14 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Events;
 
-use App\Models\Deal;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
-final class ExporterPaid
+final class ExporterPaid implements ShouldDispatchAfterCommit
 {
-    use Dispatchable, SerializesModels;
+    use Dispatchable;
 
-    public function __construct(public readonly Deal $deal) {}
+    public function __construct(public readonly int $dealId) {}
 }

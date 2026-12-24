@@ -1,0 +1,52 @@
+deptrac:
+  paths:
+    - ./app
+  layers:
+    - name: Controller
+      collectors:
+        - type: directory
+          value: app/Http/Controllers/.*
+    - name: Service
+      collectors:
+        - type: directory
+          value: app/Services/.*
+    - name: Job
+      collectors:
+        - type: directory
+          value: app/Jobs/.*
+    - name: Event
+      collectors:
+        - type: directory
+          value: app/Events/.*
+    - name: Model
+      collectors:
+        - type: directory
+          value: app/Models/.*
+    - name: Enum
+      collectors:
+        - type: directory
+          value: app/Enums/.*
+    - name: Exception
+      collectors:
+        - type: directory
+          value: app/Exceptions/.*
+  ruleset:
+    Controller:
+      - Service
+      - Model
+    Service:
+      - Model
+      - Enum
+      - Exception
+      - Job
+    Job:
+      - Service
+      - Model
+      - Event
+      - Enum
+    Event:
+      - Model
+    Model:
+      - Enum
+    Enum: []
+    Exception: []

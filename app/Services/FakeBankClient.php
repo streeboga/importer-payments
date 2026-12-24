@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\BankTransfer;
@@ -17,7 +19,10 @@ final class FakeBankClient
             'amount_cny_fen' => $amountCnyFen,
         ])->throw();
 
-        return new BankTransfer($response->json());
+        $transfer = new BankTransfer;
+        $transfer->setRawAttributes($response->json());
+
+        return $transfer;
     }
 
     public function find(string $key): ?BankTransfer
@@ -30,7 +35,10 @@ final class FakeBankClient
 
         $response->throw();
 
-        return new BankTransfer($response->json());
+        $transfer = new BankTransfer;
+        $transfer->setRawAttributes($response->json());
+
+        return $transfer;
     }
 
     private function http(): PendingRequest
