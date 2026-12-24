@@ -9,10 +9,12 @@ use App\Events\ExporterPaid;
 use App\Models\BankTransfer;
 use App\Models\Payment;
 use App\Repositories\DealRepository;
+use App\Repositories\ExporterRepository;
 use App\Repositories\PaymentRepository;
 use App\Services\FakeBankClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -35,6 +37,7 @@ final class SendExporterPayment implements ShouldQueue
         FakeBankClient $bank,
         PaymentRepository $payments,
         DealRepository $deals,
+        ExporterRepository $exporters,
     ): void {
         $payment = $payments->findWithLock($this->paymentId);
 
@@ -54,7 +57,7 @@ final class SendExporterPayment implements ShouldQueue
                 return;
             }
 
-            $this->confirm($payment, $transfer, $payments, $deals);
+            $this->confirm($payment, $transfer, $payments, $deals, $exporters);
 
             return;
         }
@@ -79,7 +82,7 @@ final class SendExporterPayment implements ShouldQueue
             throw $exception;
         }
 
-        $this->confirm($payment, $transfer, $payments, $deals);
+        $this->confirm($payment, $transfer, $payments, $deals, $exporters);
     }
 
     private function confirm(
@@ -87,16 +90,20 @@ final class SendExporterPayment implements ShouldQueue
         BankTransfer $transfer,
         PaymentRepository $payments,
         DealRepository $deals,
+        ExporterRepository $exporters,
     ): void {
-        $payments->updateStatus($payment->id, PaymentStatus::Confirmed->value, [
-            'bank_transfer_id' => $transfer->id,
-            'confirmed_at' => now(),
-            'error_code' => null,
-        ]);
+        DB::transaction(function () use ($payment, $transfer, $payments, $deals, $exporters): void {
+            $payments->updateStatus($payment->id, PaymentStatus::Confirmed->value, [
+                'bank_transfer_id' => $transfer->id,
+                'confirmed_at' => now(),
+                'error_code' => null,
+            ]);
 
-        $deal = $payment->deal;
-        $deals->updateStatus($deal, 'paid');
+            $deal = $payment->deal;
+            $deals->updateStatus($deal, 'paid');
+            $exporters->incrementBalance($deal->exporter_id, $payment->amount_cny_fen);
 
-        ExporterPaid::dispatch($deal->id);
+            ExporterPaid::dispatch($deal->id);
+        });
     }
 }

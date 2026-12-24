@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\DashboardRepository;
+use App\Repositories\SettingRepository;
 
 final class DashboardService
 {
-    public function __construct(private readonly DashboardRepository $dashboard) {}
+    public function __construct(
+        private readonly DashboardRepository $dashboard,
+        private readonly SettingRepository $settings,
+    ) {}
 
     public function show(): array
     {
@@ -18,6 +22,7 @@ final class DashboardService
             'deals' => $this->dashboard->deals(),
             'importers' => $this->dashboard->importers(),
             'exporters' => $this->dashboard->exporters(),
+            'cny_rub_rate_kopecks' => $this->settings->current()->cny_rub_rate_kopecks,
         ];
     }
 }

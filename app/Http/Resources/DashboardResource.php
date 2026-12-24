@@ -14,6 +14,7 @@ final class DashboardResource extends JsonResource
         return [
             'balance_rub_kopeks' => $this->resource['balance_rub_kopeks'],
             'payments_count' => $this->resource['payments_count'],
+            'cny_rub_rate_kopecks' => $this->resource['cny_rub_rate_kopecks'],
             'deals' => collect($this->resource['deals'])->map(fn ($deal): array => [
                 'id' => $deal->id,
                 'amount_rub_kopeks' => $deal->amount_rub_kopeks,
@@ -29,11 +30,13 @@ final class DashboardResource extends JsonResource
             'importers' => collect($this->resource['importers'])->map(fn ($item): array => [
                 'id' => $item->id,
                 'name' => $item->name,
+                'balance_rub_kopeks' => $item->balance_rub_kopeks,
             ])->values()->all(),
             'exporters' => collect($this->resource['exporters'])->map(fn ($item): array => [
                 'id' => $item->id,
                 'name' => $item->name,
                 'bank_account' => $item->bank_account,
+                'balance_cny_fen' => $item->balance_cny_fen,
             ])->values()->all(),
         ];
     }

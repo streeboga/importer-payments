@@ -44,17 +44,18 @@ php artisan serve          # → http://localhost:8000
 php artisan queue:work database   # worker для payment jobs
 ```
 
-Без worker'а платежи зависнут в `processing` — job не выполнится.
+`APP_URL` в `.env` должен совпадать с адресом сервера: worker вызывает fake bank по HTTP на этот адрес (переопределяется через `FAKE_BANK_URL`). Без worker'а платежи зависнут в `processing` — job не выполнится.
 
 ## Demo-сценарий
 
 1. Открыть `http://localhost:8000/`
-2. Виден баланс импортёра, список сделок, банковские счета, транзакции, activity log
+2. Виден баланс импортёра, список сделок (суммы в ₽), банковские счета с балансами поставщиков, транзакции, activity log
 3. Клик по сделке/счёту/транзакции/activity → правый sidebar с деталями
-4. «+ Сделка» → создать новую сделку (importer, exporter, суммы в fen/копейках)
-5. Клик по банковскому счёту → форма пополнения баланса
-6. Клик по сделке → кнопка «Оплатить» → `pending → processing → paid` (worker обрабатывает job)
-7. Повторная оплата с тем же `Idempotency-Key` → идемпотентный ответ без повторного списания
+4. Курс CNY → RUB показан и редактируется в шапке (₽ за 1 ¥)
+5. «+ Сделка» → выбрать импортёра и поставщика, ввести сумму в ¥; сумма в ₽ считается по текущему курсу
+6. Клик по банковскому счёту → форма пополнения баланса
+7. Клик по сделке → кнопка «Оплатить» → `pending → processing → paid`: импортёр списывается в ₽, поставщик получает ¥ на счёт
+8. Повторная оплата с тем же `Idempotency-Key` → идемпотентный ответ без повторного списания
 
 ## API endpoints
 
@@ -68,6 +69,8 @@ php artisan queue:work database   # worker для payment jobs
 | POST | `/api/bank/accounts/{exporter}/top-up` | Пополнить счёт |
 | GET | `/api/bank/transactions` | Транзакции банка |
 | GET | `/api/activity` | Activity log платежей |
+| GET | `/api/settings` | Курс CNY → RUB (`cny_rub_rate_kopecks`) |
+| PATCH | `/api/settings/exchange-rate` | Изменить курс (`cny_rub_rate_kopecks`) |
 | POST | `/fake-bank/transfers` | Fake bank transfer (local/testing) |
 | GET | `/fake-bank/transfers/{key}` | Fake bank lookup по ключу |
 

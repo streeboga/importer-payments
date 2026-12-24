@@ -14,7 +14,7 @@ final class DashboardActionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_a_pending_deal_for_the_selected_parties(): void
+    public function test_it_creates_a_pending_deal_priced_at_the_current_exchange_rate(): void
     {
         $importer = Importer::factory()->create();
         $exporter = Exporter::factory()->create();
@@ -23,17 +23,19 @@ final class DashboardActionsTest extends TestCase
             'importer_id' => $importer->id,
             'exporter_id' => $exporter->id,
             'amount_cny_fen' => 100_00,
-            'amount_rub_kopeks' => 7_500_00,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.status', DealStatus::Pending->value)
             ->assertJsonPath('data.importer.id', $importer->id)
-            ->assertJsonPath('data.exporter.id', $exporter->id);
+            ->assertJsonPath('data.exporter.id', $exporter->id)
+            ->assertJsonPath('data.amount_cny_fen', 100_00)
+            ->assertJsonPath('data.amount_rub_kopeks', 115_000);
         $this->assertDatabaseHas('deals', [
             'importer_id' => $importer->id,
             'exporter_id' => $exporter->id,
             'status' => DealStatus::Pending->value,
+            'amount_rub_kopeks' => 115_000,
         ]);
     }
 
@@ -43,18 +45,21 @@ final class DashboardActionsTest extends TestCase
             'importer_id' => Importer::factory()->create()->id,
             'exporter_id' => Exporter::factory()->create()->id,
             'amount_cny_fen' => 0,
-            'amount_rub_kopeks' => 0,
         ];
 
         $this->postJson('/api/deals', $payload)->assertUnprocessable();
         $this->postJson('/api/deals', [
             ...$payload,
             'amount_cny_fen' => 100_000_000_001,
-            'amount_rub_kopeks' => 100_000_000_001,
+        ])->assertUnprocessable();
+        $this->postJson('/api/deals', [
+            'importer_id' => $payload['importer_id'],
+            'exporter_id' => 999_999,
+            'amount_cny_fen' => 100_00,
         ])->assertUnprocessable();
     }
 
-    public function test_deal_status_and_balance_fields_are_not_accepted(): void
+    public function test_deal_status_balance_and_rub_amount_fields_are_not_accepted(): void
     {
         $importer = Importer::factory()->create();
         $exporter = Exporter::factory()->create();
@@ -63,12 +68,49 @@ final class DashboardActionsTest extends TestCase
             'importer_id' => $importer->id,
             'exporter_id' => $exporter->id,
             'amount_cny_fen' => 100_00,
-            'amount_rub_kopeks' => 7_500_00,
+            'amount_rub_kopeks' => 1,
             'status' => DealStatus::Paid->value,
             'balance_rub_kopeks' => 1,
         ]);
 
-        $response->assertCreated()->assertJsonPath('data.status', DealStatus::Pending->value);
+        $response->assertCreated()
+            ->assertJsonPath('data.status', DealStatus::Pending->value)
+            ->assertJsonPath('data.amount_rub_kopeks', 115_000);
+    }
+
+    public function test_exchange_rate_is_exposed_and_updates(): void
+    {
+        Importer::factory()->create();
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('data.cny_rub_rate_kopecks', 1150);
+
+        $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 1250])
+            ->assertOk()
+            ->assertJsonPath('data.cny_rub_rate_kopecks', 1250);
+
+        $this->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.cny_rub_rate_kopecks', 1250);
+    }
+
+    public function test_new_deal_uses_the_updated_exchange_rate(): void
+    {
+        $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 1250])->assertOk();
+
+        $this->postJson('/api/deals', [
+            'importer_id' => Importer::factory()->create()->id,
+            'exporter_id' => Exporter::factory()->create()->id,
+            'amount_cny_fen' => 100_00,
+        ])->assertCreated()->assertJsonPath('data.amount_rub_kopeks', 125_000);
+    }
+
+    public function test_it_rejects_invalid_exchange_rate(): void
+    {
+        $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 0])->assertUnprocessable();
+        $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 10_000_001])->assertUnprocessable();
+        $this->patchJson('/api/settings/exchange-rate', [])->assertUnprocessable();
     }
 
     public function test_it_tops_up_only_the_selected_bank_account(): void

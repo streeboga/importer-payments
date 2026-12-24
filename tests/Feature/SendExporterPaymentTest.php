@@ -40,6 +40,10 @@ final class SendExporterPaymentTest extends TestCase
             'id' => $payment->deal_id,
             'status' => DealStatus::Paid->value,
         ]);
+        $this->assertDatabaseHas('exporters', [
+            'id' => $payment->deal->exporter_id,
+            'balance_cny_fen' => $payment->amount_cny_fen,
+        ]);
         Http::assertSent(fn ($request): bool => $request->hasHeader('Idempotency-Key', $payment->idempotency_key));
         Event::assertDispatched(ExporterPaid::class, fn (ExporterPaid $event): bool => $event->dealId === $payment->deal_id);
     }
@@ -79,6 +83,10 @@ final class SendExporterPaymentTest extends TestCase
             'id' => $payment->id,
             'status' => PaymentStatus::Confirmed->value,
             'bank_transfer_id' => 18,
+        ]);
+        $this->assertDatabaseHas('exporters', [
+            'id' => $payment->deal->exporter_id,
+            'balance_cny_fen' => $payment->amount_cny_fen,
         ]);
         Http::assertSentCount(1);
     }

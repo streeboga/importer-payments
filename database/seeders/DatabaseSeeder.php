@@ -32,29 +32,33 @@ class DatabaseSeeder extends Seeder
 
         $importer = Importer::factory()->create([
             'name' => 'Demo importer',
-            'balance_rub_kopeks' => 2_500_000,
+            'balance_rub_kopeks' => 1_000_000,
         ]);
-        $exporters = Exporter::factory(3)->create();
+        $exporters = [
+            Exporter::factory()->create(['balance_cny_fen' => 50_000]),
+            Exporter::factory()->create(['balance_cny_fen' => 32_500]),
+            Exporter::factory()->create(['balance_cny_fen' => 58_200]),
+        ];
 
         Deal::factory()->create([
             'importer_id' => $importer->id,
             'exporter_id' => $exporters[0]->id,
             'status' => DealStatus::Pending,
-            'amount_rub_kopeks' => 750_000,
+            'amount_rub_kopeks' => 115_000,
             'amount_cny_fen' => 10_000,
         ]);
         Deal::factory()->create([
             'importer_id' => $importer->id,
             'exporter_id' => $exporters[1]->id,
             'status' => DealStatus::Pending,
-            'amount_rub_kopeks' => 430_000,
+            'amount_rub_kopeks' => 66_700,
             'amount_cny_fen' => 5_800,
         ]);
         $paidDeal = Deal::factory()->create([
             'importer_id' => $importer->id,
             'exporter_id' => $exporters[2]->id,
             'status' => DealStatus::Paid,
-            'amount_rub_kopeks' => 620_000,
+            'amount_rub_kopeks' => 94_300,
             'amount_cny_fen' => 8_200,
         ]);
 

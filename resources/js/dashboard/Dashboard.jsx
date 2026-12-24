@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { useState } from 'react';
-import { accountsQuery, activityQuery, createDeal, dashboardQuery, payDeal, topUpAccount, transactionsQuery } from './api';
+import { accountsQuery, activityQuery, createDeal, dashboardQuery, payDeal, topUpAccount, transactionsQuery, updateExchangeRate } from './api';
 import DealForm from './components/DealForm';
+import RateForm from './components/RateForm';
 import Sidebar, { DetailList } from './components/Sidebar';
 import TopUpForm from './components/TopUpForm';
 
@@ -49,6 +50,7 @@ export default function Dashboard() {
     const payMutation = useMutation({ mutationFn: payDeal, onSuccess: () => queryClient.invalidateQueries() });
     const dealMutation = useMutation({ mutationFn: createDeal, onSuccess: () => { queryClient.invalidateQueries(); setShowCreateDeal(false); } });
     const topUpMutation = useMutation({ mutationFn: ({ id, amount }) => topUpAccount(id, amount), onSuccess: () => { queryClient.invalidateQueries(); setSidebar(null); } });
+    const rateMutation = useMutation({ mutationFn: updateExchangeRate, onSuccess: () => queryClient.invalidateQueries() });
 
     const isLoading = dashboardResult.isLoading;
     const isError = dashboardResult.isError;
@@ -148,19 +150,16 @@ export default function Dashboard() {
                     <h1 className="text-4xl font-semibold tracking-tight text-slate-800">Панель управления платежами</h1>
                     <p className="mt-2 max-w-xl text-slate-400">Атомарные списания, идемпотентные банковские переводы и статусы сверки.</p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap items-end gap-3">
                     <button onClick={() => setShowCreateDeal(!showCreateDeal)} className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">+ Сделка</button>
-                    <div className="rounded-lg bg-slate-100 px-4 py-3 text-right">
-                        <p className="text-xs text-slate-400">Окружение</p>
-                        <p className="mt-1 font-mono text-sm text-slate-700">FAKE BANK · LIVE</p>
-                    </div>
+                    <RateForm rateKopecks={dashboard.cny_rub_rate_kopecks ?? 1150} onSubmit={(rate) => rateMutation.mutate(rate)} busy={rateMutation.isPending} />
                 </div>
             </header>
 
-            {showCreateDeal && <div className="mb-6 rounded-xl bg-white p-6 shadow-sm"><h3 className="mb-4 text-sm font-semibold text-slate-700">Новая сделка</h3><DealForm importers={dashboard.importers ?? []} exporters={dashboard.exporters ?? []} onSubmit={(form) => dealMutation.mutate(form)} busy={dealMutation.isPending} />{dealMutation.isError && <p className="mt-3 text-sm text-rose-500">{dealMutation.error.message}</p>}</div>}
+            {showCreateDeal && <div className="mb-6 rounded-xl bg-white p-6 shadow-sm"><h3 className="mb-4 text-sm font-semibold text-slate-700">Новая сделка</h3><DealForm importers={dashboard.importers ?? []} exporters={dashboard.exporters ?? []} rateKopecks={dashboard.cny_rub_rate_kopecks ?? 1150} onSubmit={(form) => dealMutation.mutate(form)} busy={dealMutation.isPending} />{dealMutation.isError && <p className="mt-3 text-sm text-rose-500">{dealMutation.error.message}</p>}</div>}
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[['Доступный баланс', money(stats.balance_rub_kopeks, '₽'), 'Кошелёк импортёра', 'bg-white'], ['Сделки', stats.deals_count, 'Отслеживаемые поставки', 'bg-white'], ['Подтверждено', stats.confirmed_count, 'Завершённые платежи', 'bg-white'], ['Требуют проверки', stats.unknown_count, 'Неизвестный результат', 'bg-white']].map(([label, value, hint, bg]) => <div className={`rounded-xl ${bg} p-5`} key={label}><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-2xl font-semibold tracking-tight text-slate-800">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>)}
+                {[['Баланс импортёра', money(stats.balance_rub_kopeks, '₽'), 'Списывается при оплате сделки', 'bg-white'], ['Сделки', stats.deals_count, 'Отслеживаемые поставки', 'bg-white'], ['Подтверждено', stats.confirmed_count, 'Завершённые платежи', 'bg-white'], ['Требуют проверки', stats.unknown_count, 'Неизвестный результат', 'bg-white']].map(([label, value, hint, bg]) => <div className={`rounded-xl ${bg} p-5`} key={label}><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-2xl font-semibold tracking-tight text-slate-800">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div>)}
             </div>
 
             <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">

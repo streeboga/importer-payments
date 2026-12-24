@@ -30,6 +30,11 @@ export const activityQuery = () => request('/api/activity');
 export const createDeal = (payload) => request('/api/deals', { method: 'POST', body: JSON.stringify(payload) });
 export const topUpAccount = (accountId, amountCnyFen) => request(`/api/bank/accounts/${accountId}/top-up`, { method: 'POST', body: JSON.stringify({ amount_cny_fen: amountCnyFen }) });
 
+export const updateExchangeRate = (cnyRubRateKopecks) => request('/api/settings/exchange-rate', {
+    method: 'PATCH',
+    body: JSON.stringify({ cny_rub_rate_kopecks: cnyRubRateKopecks }),
+});
+
 export const payDeal = (dealId) => request(`/deals/${dealId}/pay`, {
     method: 'POST',
     headers: {
