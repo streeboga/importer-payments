@@ -82,9 +82,14 @@ php artisan queue:work database   # worker для payment jobs
 ```bash
 php artisan test --compact
 vendor/bin/pint --dirty
-vendor/bin/phpstan analyse --memory-limit=1G   # Larastan level 8; herd-lite PHP падает на parallel worker — используйте homebrew PHP
 vendor/bin/deptrac analyse --no-progress
 npm run build
+
+# Статанализ (herd-lite PHP 8.4.1 не подходит для PHPStan/Psalm/Phan — используйте homebrew PHP 8.4.17)
+PHP=/opt/homebrew/opt/php@8.4/bin/php
+$PHP vendor/bin/phpstan analyse --memory-limit=1G    # Larastan level 8
+$PHP vendor/bin/psalm --no-progress                   # Psalm 7, errorLevel 1, app + routes + bootstrap + tests
+$PHP -d memory_limit=1G vendor/bin/phan --no-progress-bar --allow-polyfill-parser
 ```
 
 ## Что проверяет demo

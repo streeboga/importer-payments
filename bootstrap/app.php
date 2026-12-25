@@ -18,16 +18,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Fake bank is called by the queue worker (no session/CSRF); routes exist only in local and testing.
-        $middleware->validateCsrfTokens(except: ['fake-bank/*']);
+        $middleware->preventRequestForgery(except: ['fake-bank/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        $exceptions->render(fn (InsufficientFunds $e, Request $request) => response()->json([
+        $exceptions->render(fn (InsufficientFunds $_exception, Request $_request) => response()->json([
             'message' => 'Недостаточно средств на балансе импортёра.',
         ], 422));
-        $exceptions->render(fn (PaymentAlreadyStarted $e, Request $request) => response()->json([
+        $exceptions->render(fn (PaymentAlreadyStarted $_exception, Request $_request) => response()->json([
             'message' => 'Оплата по этой сделке уже запущена.',
         ], 409));
     })->create();

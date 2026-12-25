@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class BankTransfer extends Model
+final class BankTransfer extends Model
 {
     /** @use HasFactory<BankTransferFactory> */
     use HasFactory;
@@ -30,6 +30,7 @@ class BankTransfer extends Model
         'status',
     ];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['amount_cny_fen' => 'integer'];

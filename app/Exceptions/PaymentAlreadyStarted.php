@@ -6,7 +6,7 @@ namespace App\Exceptions;
 
 use Exception;
 
-class PaymentAlreadyStarted extends Exception
+final class PaymentAlreadyStarted extends Exception
 {
     //
 }

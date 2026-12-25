@@ -24,7 +24,7 @@ final class FakeBankClient
         ])->throw();
 
         $transfer = new BankTransfer;
-        $transfer->setRawAttributes($response->json());
+        $transfer->setRawAttributes((array) $response->json());
 
         return $transfer;
     }
@@ -40,7 +40,7 @@ final class FakeBankClient
         $response->throw();
 
         $transfer = new BankTransfer;
-        $transfer->setRawAttributes($response->json());
+        $transfer->setRawAttributes((array) $response->json());
 
         return $transfer;
     }

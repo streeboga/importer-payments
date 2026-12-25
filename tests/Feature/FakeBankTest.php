@@ -8,7 +8,7 @@ use App\Models\BankTransfer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class FakeBankTest extends TestCase
+final class FakeBankTest extends TestCase
 {
     use RefreshDatabase;
 

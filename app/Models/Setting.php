@@ -14,10 +14,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-class Setting extends Model
+final class Setting extends Model
 {
     protected $fillable = ['cny_rub_rate_kopecks', 'fake_bank_enabled'];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

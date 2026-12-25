@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property-read Exporter $exporter
  * @property-read Payment|null $payment
  */
-class Deal extends Model
+final class Deal extends Model
 {
     /** @use HasFactory<DealFactory> */
     use HasFactory;
@@ -38,6 +38,7 @@ class Deal extends Model
         'status',
     ];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

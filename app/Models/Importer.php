@@ -19,13 +19,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Deal> $deals
  */
-class Importer extends Model
+final class Importer extends Model
 {
     /** @use HasFactory<ImporterFactory> */
     use HasFactory;
 
     protected $fillable = ['name', 'balance_rub_kopeks'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['balance_rub_kopeks' => 'integer'];

@@ -6,7 +6,7 @@ namespace App\Exceptions;
 
 use Exception;
 
-class InsufficientFunds extends Exception
+final class InsufficientFunds extends Exception
 {
     //
 }

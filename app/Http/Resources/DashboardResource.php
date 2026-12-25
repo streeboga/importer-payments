@@ -9,6 +9,7 @@ use App\Models\Exporter;
 use App\Models\Importer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * @property array{
@@ -16,14 +17,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     payments_count: int,
  *     cny_rub_rate_kopecks: int,
  *     fake_bank_enabled: bool,
- *     deals: iterable<Deal>,
- *     importers: iterable<Importer>,
- *     exporters: iterable<Exporter>,
+ *     deals: Collection<int, Deal>,
+ *     importers: Collection<int, Importer>,
+ *     exporters: Collection<int, Exporter>,
  * } $resource
  */
 final class DashboardResource extends JsonResource
 {
     /** @return array<string, mixed> */
+    #[\Override]
     public function toArray(Request $request): array
     {
         return [

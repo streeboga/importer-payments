@@ -33,7 +33,7 @@ final class BankDashboardController extends Controller
     {
         return (new BankAccountResource($this->accounts->topUp(
             $exporter,
-            $request->validated('amount_cny_fen'),
+            (int) $request->validated('amount_cny_fen'),
         )))->response();
     }
 }

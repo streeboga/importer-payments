@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property-read Deal $deal
  * @property-read Importer $importer
  */
-class Payment extends Model
+final class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
     use HasFactory;
@@ -46,6 +46,7 @@ class Payment extends Model
         'refunded_at',
     ];
 
+    #[\Override]
     protected function casts(): array
     {
         return [

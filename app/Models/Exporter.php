@@ -20,13 +20,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Deal> $deals
  */
-class Exporter extends Model
+final class Exporter extends Model
 {
     /** @use HasFactory<ExporterFactory> */
     use HasFactory;
 
     protected $fillable = ['name', 'bank_account', 'balance_cny_fen'];
 
+    #[\Override]
     protected function casts(): array
     {
         return ['balance_cny_fen' => 'integer'];

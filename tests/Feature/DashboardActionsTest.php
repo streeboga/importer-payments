@@ -54,7 +54,8 @@ final class DashboardActionsTest extends TestCase
 
         $this->postJson('/api/deals', $payload)->assertUnprocessable();
         $this->postJson('/api/deals', [
-            ...$payload,
+            'importer_id' => $payload['importer_id'],
+            'exporter_id' => $payload['exporter_id'],
             'amount_cny_fen' => 100_000_000_001,
         ])->assertUnprocessable();
         $this->postJson('/api/deals', [

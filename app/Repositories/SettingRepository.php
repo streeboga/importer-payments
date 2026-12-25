@@ -27,16 +27,16 @@ final class SettingRepository
 
     public function updateCnyRubRate(int $rateKopecks): Setting
     {
-        return $this->update(['cny_rub_rate_kopecks' => $rateKopecks]);
+        return $this->saveValues(['cny_rub_rate_kopecks' => $rateKopecks]);
     }
 
     public function setFakeBankEnabled(bool $enabled): Setting
     {
-        return $this->update(['fake_bank_enabled' => $enabled]);
+        return $this->saveValues(['fake_bank_enabled' => $enabled]);
     }
 
     /** @param array<string, mixed> $attributes */
-    private function update(array $attributes): Setting
+    private function saveValues(array $attributes): Setting
     {
         $setting = $this->current();
         $setting->forceFill($attributes)->save();

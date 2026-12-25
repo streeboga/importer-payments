@@ -15,9 +15,4 @@ final class ImporterRepository
             ->where('balance_rub_kopeks', '>=', $amount)
             ->decrement('balance_rub_kopeks', $amount);
     }
-
-    public function lockById(int $id): Importer
-    {
-        return Importer::query()->lockForUpdate()->findOrFail($id);
-    }
 }

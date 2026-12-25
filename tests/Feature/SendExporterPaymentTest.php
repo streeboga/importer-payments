@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Repositories\SettingRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ final class SendExporterPaymentTest extends TestCase
             'result' => 'confirmed',
             'error_code' => null,
         ]);
-        Http::assertSent(fn ($request): bool => $request->hasHeader('Idempotency-Key', $payment->idempotency_key));
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Idempotency-Key', $payment->idempotency_key));
         Event::assertDispatched(ExporterPaid::class, fn (ExporterPaid $event): bool => $event->dealId === $payment->deal_id);
     }
 
@@ -127,7 +128,7 @@ final class SendExporterPaymentTest extends TestCase
             'error_code' => null,
         ]);
         $this->assertDatabaseHas('payment_attempts', ['payment_id' => $payment->id, 'result' => 'confirmed']);
-        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->hasHeader('Idempotency-Key', $payment->idempotency_key));
         Http::assertSentCount(2);
     }

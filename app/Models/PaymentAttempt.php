@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Payment $payment
  */
-class PaymentAttempt extends Model
+final class PaymentAttempt extends Model
 {
     protected $fillable = ['payment_id', 'result', 'error_code'];
 

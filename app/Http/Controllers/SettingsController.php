@@ -21,7 +21,7 @@ final class SettingsController extends Controller
     public function updateExchangeRate(UpdateExchangeRateRequest $request): SettingsResource
     {
         return new SettingsResource($this->settings->updateExchangeRate(
-            $request->validated('cny_rub_rate_kopecks'),
+            (int) $request->validated('cny_rub_rate_kopecks'),
         ));
     }
 

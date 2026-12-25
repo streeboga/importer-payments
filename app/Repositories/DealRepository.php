@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\Deal;
-use App\Models\Payment;
 
 final class DealRepository
 {
@@ -20,15 +19,8 @@ final class DealRepository
         return Deal::query()->with('importer')->lockForUpdate()->findOrFail($id);
     }
 
-    public function updateStatus(Deal $deal, string $status): Deal
+    public function updateStatus(Deal $deal, string $status): void
     {
         $deal->forceFill(['status' => $status])->save();
-
-        return $deal->refresh();
-    }
-
-    public function paymentFor(int $dealId): ?Payment
-    {
-        return Payment::query()->where('deal_id', $dealId)->first();
     }
 }

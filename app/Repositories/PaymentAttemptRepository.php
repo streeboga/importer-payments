@@ -8,9 +8,9 @@ use App\Models\PaymentAttempt;
 
 final class PaymentAttemptRepository
 {
-    public function record(int $paymentId, string $result, ?string $errorCode = null): PaymentAttempt
+    public function record(int $paymentId, string $result, ?string $errorCode = null): void
     {
-        return PaymentAttempt::query()->create([
+        PaymentAttempt::query()->create([
             'payment_id' => $paymentId,
             'result' => $result,
             'error_code' => $errorCode,

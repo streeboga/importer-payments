@@ -20,12 +20,13 @@ final class DealCreationService
     public function create(array $attributes): Deal
     {
         $rateKopecks = $this->settings->current()->cny_rub_rate_kopecks;
+        $amountCnyFen = (int) $attributes['amount_cny_fen'];
 
         return $this->deals->createPending([
-            'importer_id' => $attributes['importer_id'],
-            'exporter_id' => $attributes['exporter_id'],
-            'amount_cny_fen' => $attributes['amount_cny_fen'],
-            'amount_rub_kopeks' => intdiv($attributes['amount_cny_fen'] * $rateKopecks + 50, 100),
+            'importer_id' => (int) $attributes['importer_id'],
+            'exporter_id' => (int) $attributes['exporter_id'],
+            'amount_cny_fen' => $amountCnyFen,
+            'amount_rub_kopeks' => intdiv($amountCnyFen * $rateKopecks + 50, 100),
             'status' => DealStatus::Pending,
         ]);
     }

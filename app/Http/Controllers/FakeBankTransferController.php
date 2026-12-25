@@ -23,11 +23,12 @@ final class FakeBankTransferController extends Controller
 
         abort_if($idempotencyKey === null || $idempotencyKey === '', 400, 'Idempotency-Key is required.');
 
+        $amountCnyFen = (int) $data['amount_cny_fen'];
         $existingTransfer = $this->bank->findByKey($idempotencyKey);
 
         if ($existingTransfer !== null && (
             $existingTransfer->account !== $data['account']
-            || $existingTransfer->amount_cny_fen !== $data['amount_cny_fen']
+            || $existingTransfer->amount_cny_fen !== $amountCnyFen
         )) {
             return response()->json(['message' => 'Idempotency key parameters differ.'], 409);
         }
@@ -35,7 +36,7 @@ final class FakeBankTransferController extends Controller
         $transfer = $this->bank->transfer(
             $idempotencyKey,
             $data['account'],
-            $data['amount_cny_fen'],
+            $amountCnyFen,
         );
 
         return response()->json([
