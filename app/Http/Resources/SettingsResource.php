@@ -13,6 +13,7 @@ final class SettingsResource extends JsonResource
     {
         return [
             'cny_rub_rate_kopecks' => $this->cny_rub_rate_kopecks,
+            'fake_bank_enabled' => $this->fake_bank_enabled,
         ];
     }
 }

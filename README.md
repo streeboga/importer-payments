@@ -18,7 +18,8 @@ Controller → Service → Repository → Model → DB
 
 - `PaymentService` — атомарное списание `UPDATE ... WHERE balance >= amount`, создание payment, dispatch job после commit
 - `SendExporterPayment` — job с retry/backoff/timeout, idempotency key, статусы `pending → confirmed | unknown`
-- `FakeBankClient` — HTTP-клиент к fake bank с `Idempotency-Key`, timeout, reconciliation через GET
+- `FakeBankClient` — HTTP-клиент к fake bank с `Idempotency-Key`, timeout, reconciliation через GET; при выключенном банке бросает `ConnectionException`
+- `payment_attempts` — журнал попыток списания (каждый запуск job пишет `confirmed | unknown`)
 - `FakeBankService`/`FakeBankTransferController` — локальный fake bank (только `local`/`testing`)
 
 ## Запуск
@@ -56,6 +57,7 @@ php artisan queue:work database   # worker для payment jobs
 6. Клик по банковскому счёту → форма пополнения баланса
 7. Клик по сделке → кнопка «Оплатить» → `pending → processing → paid`: импортёр списывается в ₽, поставщик получает ¥ на счёт
 8. Повторная оплата с тем же `Idempotency-Key` → идемпотентный ответ без повторного списания
+9. Кнопка «Банк: вкл/выкл»: выключить → оплатить сделку → платёж `unknown`, попытка в журнале; включить → unknown-платежи переотправляются, job находит/повторяет перевод с тем же ключом → `confirmed`, сделка `paid`
 
 ## API endpoints
 
@@ -69,8 +71,9 @@ php artisan queue:work database   # worker для payment jobs
 | POST | `/api/bank/accounts/{exporter}/top-up` | Пополнить счёт |
 | GET | `/api/bank/transactions` | Транзакции банка |
 | GET | `/api/activity` | Activity log платежей |
-| GET | `/api/settings` | Курс CNY → RUB (`cny_rub_rate_kopecks`) |
+| GET | `/api/settings` | Курс CNY → RUB и флаг банка |
 | PATCH | `/api/settings/exchange-rate` | Изменить курс (`cny_rub_rate_kopecks`) |
+| PATCH | `/api/settings/fake-bank` | Вкл/выкл банк (`enabled`); при включении переотправляет unknown-платежи |
 | POST | `/fake-bank/transfers` | Fake bank transfer (local/testing) |
 | GET | `/fake-bank/transfers/{key}` | Fake bank lookup по ключу |
 

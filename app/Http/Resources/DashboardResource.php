@@ -15,6 +15,7 @@ final class DashboardResource extends JsonResource
             'balance_rub_kopeks' => $this->resource['balance_rub_kopeks'],
             'payments_count' => $this->resource['payments_count'],
             'cny_rub_rate_kopecks' => $this->resource['cny_rub_rate_kopecks'],
+            'fake_bank_enabled' => $this->resource['fake_bank_enabled'],
             'deals' => collect($this->resource['deals'])->map(fn ($deal): array => [
                 'id' => $deal->id,
                 'amount_rub_kopeks' => $deal->amount_rub_kopeks,

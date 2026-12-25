@@ -23,6 +23,7 @@ final class DashboardService
             'importers' => $this->dashboard->importers(),
             'exporters' => $this->dashboard->exporters(),
             'cny_rub_rate_kopecks' => $this->settings->current()->cny_rub_rate_kopecks,
+            'fake_bank_enabled' => $this->settings->current()->fake_bank_enabled,
         ];
     }
 }

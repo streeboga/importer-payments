@@ -18,4 +18,5 @@ Route::get('/bank/transactions', [BankDashboardController::class, 'transactions'
 Route::post('/bank/accounts/{exporter}/top-up', [BankDashboardController::class, 'topUp']);
 Route::get('/settings', [SettingsController::class, 'show']);
 Route::patch('/settings/exchange-rate', [SettingsController::class, 'updateExchangeRate']);
+Route::patch('/settings/fake-bank', [SettingsController::class, 'updateFakeBank']);
 Route::get('/activity', ActivityController::class);

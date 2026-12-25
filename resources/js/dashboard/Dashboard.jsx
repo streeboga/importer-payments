@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { useEffect, useState } from 'react';
-import { accountsQuery, activityQuery, createDeal, dashboardQuery, payDeal, topUpAccount, transactionsQuery, updateExchangeRate } from './api';
+import { accountsQuery, activityQuery, createDeal, dashboardQuery, payDeal, topUpAccount, transactionsQuery, updateExchangeRate, updateFakeBank } from './api';
 import DealForm from './components/DealForm';
 import RateForm from './components/RateForm';
 import Sidebar, { DetailList } from './components/Sidebar';
@@ -59,6 +59,7 @@ export default function Dashboard() {
     const dealMutation = useMutation({ mutationFn: createDeal, onSuccess: () => { queryClient.invalidateQueries(); setShowCreateDeal(false); }, onError });
     const topUpMutation = useMutation({ mutationFn: ({ id, amount }) => topUpAccount(id, amount), onSuccess: () => { queryClient.invalidateQueries(); setSidebar(null); }, onError });
     const rateMutation = useMutation({ mutationFn: updateExchangeRate, onSuccess: () => queryClient.invalidateQueries(), onError });
+    const bankMutation = useMutation({ mutationFn: updateFakeBank, onSuccess: () => queryClient.invalidateQueries(), onError });
 
     const isLoading = dashboardResult.isLoading;
     const isError = dashboardResult.isError;
@@ -71,6 +72,7 @@ export default function Dashboard() {
     const accounts = accountsResult.data?.data ?? [];
     const transactions = transactionsResult.data?.data ?? [];
     const activity = activityResult.data?.data ?? [];
+    const bankEnabled = dashboard.fake_bank_enabled ?? true;
     const stats = {
         balance_rub_kopeks: dashboard.balance_rub_kopeks,
         deals_count: deals.length,
@@ -81,7 +83,7 @@ export default function Dashboard() {
     const openDeal = (deal) => setSidebar({ type: 'deal', title: `Сделка #${deal.id}`, data: deal });
     const openAccount = (account) => setSidebar({ type: 'account', title: account.name ?? account.account, data: account });
     const openTransaction = (tx) => setSidebar({ type: 'transaction', title: `Транзакция #${tx.id}`, data: tx });
-    const openActivity = (item) => setSidebar({ type: 'activity', title: `Попытка #${item.payment_id ?? '—'}`, data: item });
+    const openActivity = (item) => setSidebar({ type: 'activity', title: `Попытка #${item.id ?? '—'}`, data: item });
 
     const dealColumns = [
         { accessorKey: 'id', header: 'ID' },
@@ -141,6 +143,7 @@ export default function Dashboard() {
         ]} />;
 
         if (type === 'activity') return <DetailList entries={[
+            ['ID попытки', data.id],
             ['Payment ID', data.payment_id],
             ['Deal ID', data.deal_id],
             ['Статус', <Status key="s" value={data.status} />],
@@ -163,6 +166,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                     <button onClick={() => setShowCreateDeal(!showCreateDeal)} className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">+ Сделка</button>
+                    <button onClick={() => bankMutation.mutate(!bankEnabled)} disabled={bankMutation.isPending} className={`rounded-lg px-4 py-3 text-sm font-semibold shadow-sm transition disabled:opacity-50 ${bankEnabled ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}`}>{bankEnabled ? 'Банк: вкл' : 'Банк: выкл'}</button>
                     <RateForm rateKopecks={dashboard.cny_rub_rate_kopecks ?? 1150} onSubmit={(rate) => rateMutation.mutate(rate)} busy={rateMutation.isPending} />
                 </div>
             </header>

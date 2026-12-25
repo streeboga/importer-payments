@@ -10,8 +10,8 @@ final class ActivityService
 {
     public function __construct(private readonly ActivityRepository $activity) {}
 
-    public function payments(): mixed
+    public function attempts(): mixed
     {
-        return $this->activity->payments();
+        return $this->activity->attempts();
     }
 }

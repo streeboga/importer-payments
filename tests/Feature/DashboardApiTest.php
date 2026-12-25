@@ -11,6 +11,7 @@ use App\Models\BankTransfer;
 use App\Models\Deal;
 use App\Models\Importer;
 use App\Models\Payment;
+use App\Models\PaymentAttempt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -47,6 +48,11 @@ final class DashboardApiTest extends TestCase
     {
         $payment = Payment::factory()->create();
         $transfer = BankTransfer::factory()->create();
+        $attempt = PaymentAttempt::query()->create([
+            'payment_id' => $payment->id,
+            'result' => 'unknown',
+            'error_code' => 'bank_result_unknown',
+        ]);
         $account = $payment->deal->exporter->bank_account;
 
         $this->getJson('/api/bank/accounts')
@@ -60,8 +66,12 @@ final class DashboardApiTest extends TestCase
 
         $this->getJson('/api/activity')
             ->assertOk()
+            ->assertJsonPath('data.0.id', $attempt->id)
             ->assertJsonPath('data.0.payment_id', $payment->id)
-            ->assertJsonPath('data.0.status', PaymentStatus::Pending->value)
+            ->assertJsonPath('data.0.deal_id', $payment->deal_id)
+            ->assertJsonPath('data.0.status', 'unknown')
+            ->assertJsonPath('data.0.error_code', 'bank_result_unknown')
+            ->assertJsonPath('data.0.amount_cny_fen', $payment->amount_cny_fen)
             ->assertJsonMissing(['idempotency_key' => $payment->idempotency_key]);
     }
 

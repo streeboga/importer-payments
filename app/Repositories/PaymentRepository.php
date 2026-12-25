@@ -38,4 +38,13 @@ final class PaymentRepository
             $extra
         ));
     }
+
+    /** @return array<int, int> */
+    public function idsByStatus(string $status): array
+    {
+        return Payment::query()
+            ->where('status', $status)
+            ->pluck('id')
+            ->all();
+    }
 }

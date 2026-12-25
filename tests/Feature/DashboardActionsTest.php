@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\DealStatus;
+use App\Enums\PaymentStatus;
+use App\Jobs\SendExporterPayment;
 use App\Models\Exporter;
 use App\Models\Importer;
+use App\Models\Payment;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 final class DashboardActionsTest extends TestCase
@@ -111,6 +116,47 @@ final class DashboardActionsTest extends TestCase
         $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 0])->assertUnprocessable();
         $this->patchJson('/api/settings/exchange-rate', ['cny_rub_rate_kopecks' => 10_000_001])->assertUnprocessable();
         $this->patchJson('/api/settings/exchange-rate', [])->assertUnprocessable();
+    }
+
+    public function test_fake_bank_can_be_toggled(): void
+    {
+        Importer::factory()->create();
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('data.fake_bank_enabled', true);
+
+        $this->patchJson('/api/settings/fake-bank', ['enabled' => false])
+            ->assertOk()
+            ->assertJsonPath('data.fake_bank_enabled', false);
+
+        $this->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.fake_bank_enabled', false);
+
+        $this->patchJson('/api/settings/fake-bank', ['enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('data.fake_bank_enabled', true);
+    }
+
+    public function test_it_rejects_invalid_fake_bank_flag(): void
+    {
+        $this->patchJson('/api/settings/fake-bank', [])->assertUnprocessable();
+        $this->patchJson('/api/settings/fake-bank', ['enabled' => 'maybe'])->assertUnprocessable();
+    }
+
+    public function test_enabling_bank_requeues_only_unknown_payments(): void
+    {
+        Queue::fake();
+        $unknown = Payment::factory()->create(['status' => PaymentStatus::Unknown]);
+        Payment::factory()->create(['status' => PaymentStatus::Confirmed]);
+
+        app(SettingsService::class)->setFakeBankEnabled(false);
+        Queue::assertNothingPushed();
+
+        app(SettingsService::class)->setFakeBankEnabled(true);
+        Queue::assertPushed(SendExporterPayment::class, 1);
+        Queue::assertPushed(SendExporterPayment::class, fn (SendExporterPayment $job): bool => $job->paymentId === $unknown->id);
     }
 
     public function test_it_tops_up_only_the_selected_bank_account(): void

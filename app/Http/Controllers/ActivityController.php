@@ -14,6 +14,6 @@ final class ActivityController extends Controller
 
     public function __invoke(): AnonymousResourceCollection
     {
-        return ActivityResource::collection($this->activity->payments());
+        return ActivityResource::collection($this->activity->attempts());
     }
 }

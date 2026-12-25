@@ -10,6 +10,7 @@ use App\Models\BankTransfer;
 use App\Models\Payment;
 use App\Repositories\DealRepository;
 use App\Repositories\ExporterRepository;
+use App\Repositories\PaymentAttemptRepository;
 use App\Repositories\PaymentRepository;
 use App\Services\FakeBankClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,6 +39,7 @@ final class SendExporterPayment implements ShouldQueue
         PaymentRepository $payments,
         DealRepository $deals,
         ExporterRepository $exporters,
+        PaymentAttemptRepository $attempts,
     ): void {
         $payment = $payments->findWithLock($this->paymentId);
 
@@ -46,29 +48,47 @@ final class SendExporterPayment implements ShouldQueue
         }
 
         if ($payment->status === PaymentStatus::Unknown) {
-            $transfer = $bank->find($payment->idempotency_key);
+            try {
+                $transfer = $bank->find($payment->idempotency_key);
+            } catch (Throwable $exception) {
+                $attempts->record($payment->id, 'unknown', 'bank_unavailable');
 
-            if ($transfer === null) {
-                Log::critical('Payment still needs bank reconciliation.', [
+                Log::critical('Payment reconciliation failed, bank is unavailable.', [
                     'payment_id' => $payment->id,
                     'idempotency_key' => $payment->idempotency_key,
+                    'exception' => $exception::class,
                 ]);
 
-                return;
+                throw $exception;
             }
 
-            $this->confirm($payment, $transfer, $payments, $deals, $exporters);
+            // Transfer not at the bank means the original POST never reached it;
+            // re-POSTing with the same Idempotency-Key is safe and lets the bank confirm it.
+            $transfer ??= $this->transfer($bank, $payment, $payments, $attempts);
+
+            $this->confirm($payment, $transfer, $payments, $deals, $exporters, $attempts);
 
             return;
         }
 
+        $transfer = $this->transfer($bank, $payment, $payments, $attempts);
+        $this->confirm($payment, $transfer, $payments, $deals, $exporters, $attempts);
+    }
+
+    private function transfer(
+        FakeBankClient $bank,
+        Payment $payment,
+        PaymentRepository $payments,
+        PaymentAttemptRepository $attempts,
+    ): BankTransfer {
         try {
-            $transfer = $bank->transfer(
+            return $bank->transfer(
                 $payment->idempotency_key,
                 $payment->deal->exporter->bank_account,
                 $payment->amount_cny_fen,
             );
         } catch (Throwable $exception) {
+            $attempts->record($payment->id, 'unknown', 'bank_result_unknown');
             $payments->updateStatus($payment->id, PaymentStatus::Unknown->value, [
                 'error_code' => 'bank_result_unknown',
             ]);
@@ -81,8 +101,6 @@ final class SendExporterPayment implements ShouldQueue
 
             throw $exception;
         }
-
-        $this->confirm($payment, $transfer, $payments, $deals, $exporters);
     }
 
     private function confirm(
@@ -91,8 +109,9 @@ final class SendExporterPayment implements ShouldQueue
         PaymentRepository $payments,
         DealRepository $deals,
         ExporterRepository $exporters,
+        PaymentAttemptRepository $attempts,
     ): void {
-        DB::transaction(function () use ($payment, $transfer, $payments, $deals, $exporters): void {
+        DB::transaction(function () use ($payment, $transfer, $payments, $deals, $exporters, $attempts): void {
             $payments->updateStatus($payment->id, PaymentStatus::Confirmed->value, [
                 'bank_transfer_id' => $transfer->id,
                 'confirmed_at' => now(),
@@ -102,6 +121,7 @@ final class SendExporterPayment implements ShouldQueue
             $deal = $payment->deal;
             $deals->updateStatus($deal, 'paid');
             $exporters->incrementBalance($deal->exporter_id, $payment->amount_cny_fen);
+            $attempts->record($payment->id, 'confirmed');
 
             ExporterPaid::dispatch($deal->id);
         });

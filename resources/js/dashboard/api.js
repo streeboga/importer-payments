@@ -35,6 +35,11 @@ export const updateExchangeRate = (cnyRubRateKopecks) => request('/api/settings/
     body: JSON.stringify({ cny_rub_rate_kopecks: cnyRubRateKopecks }),
 });
 
+export const updateFakeBank = (enabled) => request('/api/settings/fake-bank', {
+    method: 'PATCH',
+    body: JSON.stringify({ enabled }),
+});
+
 export const payDeal = (dealId) => request(`/deals/${dealId}/pay`, {
     method: 'POST',
     headers: {

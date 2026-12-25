@@ -9,6 +9,7 @@ use App\Exceptions\InsufficientFunds;
 use App\Jobs\SendExporterPayment;
 use App\Models\Deal;
 use App\Models\Importer;
+use App\Repositories\SettingRepository;
 use App\Services\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -67,5 +68,23 @@ class PaymentServiceTest extends TestCase
 
         $this->assertNull(app(PaymentService::class)->start($deal));
         Queue::assertNothingPushed();
+    }
+
+    public function test_payment_uses_amounts_stored_on_the_deal_regardless_of_the_current_rate(): void
+    {
+        Queue::fake();
+        $importer = Importer::factory()->create(['balance_rub_kopeks' => 10_000]);
+        $deal = Deal::factory()->create([
+            'importer_id' => $importer->id,
+            'amount_rub_kopeks' => 7_500,
+            'amount_cny_fen' => 1_000,
+        ]);
+        app(SettingRepository::class)->updateCnyRubRate(5_000);
+
+        $payment = app(PaymentService::class)->start($deal);
+
+        $this->assertSame(7_500, $payment?->amount_rub_kopeks);
+        $this->assertSame(1_000, $payment?->amount_cny_fen);
+        $this->assertDatabaseHas('importers', ['id' => $importer->id, 'balance_rub_kopeks' => 2_500]);
     }
 }

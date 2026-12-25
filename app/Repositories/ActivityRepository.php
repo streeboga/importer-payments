@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Models\Payment;
+use App\Models\PaymentAttempt;
 use Illuminate\Support\Collection;
 
 final class ActivityRepository
 {
-    /** @return Collection<int, Payment> */
-    public function payments(): Collection
+    /** @return Collection<int, PaymentAttempt> */
+    public function attempts(): Collection
     {
-        return Payment::query()->latest()->limit(50)->get();
+        return PaymentAttempt::query()->with('payment')->latest()->limit(50)->get();
     }
 }

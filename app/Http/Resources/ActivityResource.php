@@ -12,11 +12,12 @@ final class ActivityResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'payment_id' => $this->id,
-            'deal_id' => $this->deal_id,
-            'status' => $this->status->value,
-            'amount_rub_kopeks' => $this->amount_rub_kopeks,
-            'amount_cny_fen' => $this->amount_cny_fen,
+            'id' => $this->id,
+            'payment_id' => $this->payment_id,
+            'deal_id' => $this->payment->deal_id,
+            'status' => $this->result,
+            'amount_rub_kopeks' => $this->payment->amount_rub_kopeks,
+            'amount_cny_fen' => $this->payment->amount_cny_fen,
             'error_code' => $this->error_code,
             'created_at' => $this->created_at?->toISOString(),
         ];
