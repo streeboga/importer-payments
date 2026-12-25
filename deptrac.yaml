@@ -14,6 +14,10 @@ deptrac:
       collectors:
         - type: directory
           value: app/Jobs/.*
+    - name: Repository
+      collectors:
+        - type: directory
+          value: app/Repositories/.*
     - name: Event
       collectors:
         - type: directory
@@ -35,15 +39,19 @@ deptrac:
       - Service
       - Model
     Service:
+      - Repository
       - Model
       - Enum
       - Exception
       - Job
     Job:
       - Service
+      - Repository
       - Model
       - Event
       - Enum
+    Repository:
+      - Model
     Event:
       - Model
     Model:

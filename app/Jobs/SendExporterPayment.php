@@ -8,6 +8,10 @@ use App\Enums\PaymentStatus;
 use App\Events\ExporterPaid;
 use App\Models\BankTransfer;
 use App\Models\Payment;
+use App\Repositories\DealRepository;
+use App\Repositories\ExporterRepository;
+use App\Repositories\PaymentAttemptRepository;
+use App\Repositories\PaymentRepository;
 use App\Services\FakeBankClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -30,45 +34,64 @@ final class SendExporterPayment implements ShouldQueue
         return [10, 30, 120, 300];
     }
 
-    public function handle(FakeBankClient $bank): void
-    {
-        $payment = Payment::query()->with('deal.exporter')->findOrFail($this->paymentId);
+    public function handle(
+        FakeBankClient $bank,
+        PaymentRepository $payments,
+        DealRepository $deals,
+        ExporterRepository $exporters,
+        PaymentAttemptRepository $attempts,
+    ): void {
+        $payment = $payments->findWithLock($this->paymentId);
 
         if ($payment->status === PaymentStatus::Confirmed) {
             return;
         }
 
         if ($payment->status === PaymentStatus::Unknown) {
-            $transfer = $bank->find($payment->idempotency_key);
+            try {
+                $transfer = $bank->find($payment->idempotency_key);
+            } catch (Throwable $exception) {
+                $attempts->record($payment->id, 'unknown', 'bank_unavailable');
 
-            if ($transfer === null) {
-                Log::critical('Payment still needs bank reconciliation.', [
+                Log::critical('Payment reconciliation failed, bank is unavailable.', [
                     'payment_id' => $payment->id,
                     'idempotency_key' => $payment->idempotency_key,
+                    'exception' => $exception::class,
                 ]);
 
-                return;
+                throw $exception;
             }
 
-            $this->confirm($payment, $transfer);
+            // Transfer not at the bank means the original POST never reached it;
+            // re-POSTing with the same Idempotency-Key is safe and lets the bank confirm it.
+            $transfer ??= $this->transfer($bank, $payment, $payments, $attempts);
+
+            $this->confirm($payment, $transfer, $payments, $deals, $exporters, $attempts);
 
             return;
         }
 
+        $transfer = $this->transfer($bank, $payment, $payments, $attempts);
+        $this->confirm($payment, $transfer, $payments, $deals, $exporters, $attempts);
+    }
+
+    private function transfer(
+        FakeBankClient $bank,
+        Payment $payment,
+        PaymentRepository $payments,
+        PaymentAttemptRepository $attempts,
+    ): BankTransfer {
         try {
-            $transfer = $bank->transfer(
+            return $bank->transfer(
                 $payment->idempotency_key,
                 $payment->deal->exporter->bank_account,
                 $payment->amount_cny_fen,
             );
         } catch (Throwable $exception) {
-            Payment::query()
-                ->whereKey($payment->id)
-                ->where('status', '!=', PaymentStatus::Confirmed->value)
-                ->update([
-                    'status' => PaymentStatus::Unknown,
-                    'error_code' => 'bank_result_unknown',
-                ]);
+            $attempts->record($payment->id, 'unknown', 'bank_result_unknown');
+            $payments->updateStatus($payment->id, PaymentStatus::Unknown->value, [
+                'error_code' => 'bank_result_unknown',
+            ]);
 
             Log::critical('Payment needs bank reconciliation.', [
                 'payment_id' => $payment->id,
@@ -78,28 +101,27 @@ final class SendExporterPayment implements ShouldQueue
 
             throw $exception;
         }
-
-        $this->confirm($payment, $transfer);
     }
 
-    private function confirm(Payment $payment, BankTransfer $transfer): void
-    {
-        DB::transaction(function () use ($payment, $transfer): void {
-            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-
-            if ($payment->status === PaymentStatus::Confirmed) {
-                return;
-            }
-
-            $payment->update([
-                'status' => PaymentStatus::Confirmed,
+    private function confirm(
+        Payment $payment,
+        BankTransfer $transfer,
+        PaymentRepository $payments,
+        DealRepository $deals,
+        ExporterRepository $exporters,
+        PaymentAttemptRepository $attempts,
+    ): void {
+        DB::transaction(function () use ($payment, $transfer, $payments, $deals, $exporters, $attempts): void {
+            $payments->updateStatus($payment->id, PaymentStatus::Confirmed->value, [
                 'bank_transfer_id' => $transfer->id,
                 'confirmed_at' => now(),
                 'error_code' => null,
             ]);
 
             $deal = $payment->deal;
-            $deal->update(['status' => 'paid']);
+            $deals->updateStatus($deal, 'paid');
+            $exporters->incrementBalance($deal->exporter_id, $payment->amount_cny_fen);
+            $attempts->record($payment->id, 'confirmed');
 
             ExporterPaid::dispatch($deal->id);
         });

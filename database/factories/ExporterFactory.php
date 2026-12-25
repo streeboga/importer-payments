@@ -17,6 +17,7 @@ class ExporterFactory extends Factory
         return [
             'name' => fake()->company(),
             'bank_account' => 'CNY-'.fake()->unique()->numerify('##########'),
+            'balance_cny_fen' => 0,
         ];
     }
 }

@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\BankTransfer;
+use App\Repositories\BankTransferRepository;
+use App\Repositories\SettingRepository;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 final class FakeBankClient
 {
+    public function __construct(
+        private readonly BankTransferRepository $transfers,
+        private readonly SettingRepository $settings,
+    ) {}
+
     public function transfer(string $key, string $account, int $amountCnyFen): BankTransfer
     {
         $response = $this->http()->withHeaders([
@@ -43,6 +51,10 @@ final class FakeBankClient
 
     private function http(): PendingRequest
     {
+        if (! $this->settings->current()->fake_bank_enabled) {
+            throw new ConnectionException('Fake bank is disabled.');
+        }
+
         return Http::baseUrl(config('services.fake_bank.url'))
             ->acceptJson()
             ->connectTimeout(3)
