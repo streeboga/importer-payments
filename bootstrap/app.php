@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\InsufficientFunds;
+use App\Exceptions\PaymentAlreadyStarted;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,4 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(fn (InsufficientFunds $e, Request $request) => response()->json([
+            'message' => 'Недостаточно средств на балансе импортёра.',
+        ], 422));
+        $exceptions->render(fn (PaymentAlreadyStarted $e, Request $request) => response()->json([
+            'message' => 'Оплата по этой сделке уже запущена.',
+        ], 409));
     })->create();

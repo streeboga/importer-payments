@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { accountsQuery, activityQuery, createDeal, dashboardQuery, payDeal, topUpAccount, transactionsQuery, updateExchangeRate } from './api';
 import DealForm from './components/DealForm';
 import RateForm from './components/RateForm';
@@ -41,16 +41,24 @@ export default function Dashboard() {
     const queryClient = useQueryClient();
     const [sidebar, setSidebar] = useState(null);
     const [showCreateDeal, setShowCreateDeal] = useState(false);
+    const [toast, setToast] = useState(null);
+
+    useEffect(() => {
+        if (!toast) return undefined;
+        const timer = setTimeout(() => setToast(null), 5000);
+        return () => clearTimeout(timer);
+    }, [toast]);
 
     const dashboardResult = useQuery({ queryKey: ['dashboard'], queryFn: dashboardQuery, refetchInterval: 5000 });
     const accountsResult = useQuery({ queryKey: ['bank-accounts'], queryFn: accountsQuery, refetchInterval: 5000 });
     const transactionsResult = useQuery({ queryKey: ['bank-transactions'], queryFn: transactionsQuery, refetchInterval: 5000 });
     const activityResult = useQuery({ queryKey: ['activity'], queryFn: activityQuery, refetchInterval: 5000 });
 
-    const payMutation = useMutation({ mutationFn: payDeal, onSuccess: () => queryClient.invalidateQueries() });
-    const dealMutation = useMutation({ mutationFn: createDeal, onSuccess: () => { queryClient.invalidateQueries(); setShowCreateDeal(false); } });
-    const topUpMutation = useMutation({ mutationFn: ({ id, amount }) => topUpAccount(id, amount), onSuccess: () => { queryClient.invalidateQueries(); setSidebar(null); } });
-    const rateMutation = useMutation({ mutationFn: updateExchangeRate, onSuccess: () => queryClient.invalidateQueries() });
+    const onError = (error) => setToast(error.message);
+    const payMutation = useMutation({ mutationFn: payDeal, onSuccess: () => queryClient.invalidateQueries(), onError });
+    const dealMutation = useMutation({ mutationFn: createDeal, onSuccess: () => { queryClient.invalidateQueries(); setShowCreateDeal(false); }, onError });
+    const topUpMutation = useMutation({ mutationFn: ({ id, amount }) => topUpAccount(id, amount), onSuccess: () => { queryClient.invalidateQueries(); setSidebar(null); }, onError });
+    const rateMutation = useMutation({ mutationFn: updateExchangeRate, onSuccess: () => queryClient.invalidateQueries(), onError });
 
     const isLoading = dashboardResult.isLoading;
     const isError = dashboardResult.isError;
@@ -77,13 +85,13 @@ export default function Dashboard() {
 
     const dealColumns = [
         { accessorKey: 'id', header: 'ID' },
-        { accessorKey: 'exporter', header: 'Поставщик', cell: ({ getValue }) => getValue()?.name ?? getValue() ?? '—' },
-        { accessorKey: 'amount_rub_kopeks', header: 'Сумма', cell: ({ getValue }) => money(getValue(), '₽') },
+        { accessorKey: 'exporter', header: 'Поставщик', cell: ({ getValue }) => getValue() ? <div><p>{getValue().name}</p><p className="mt-0.5 font-mono text-xs text-slate-400">{getValue().bank_account}</p></div> : '—' },
+        { accessorKey: 'amount_rub_kopeks', header: 'Сумма', cell: ({ row }) => <div><p>{money(row.original.amount_rub_kopeks, '₽')}</p><p className="mt-0.5 text-xs text-slate-400">{money(row.original.amount_cny_fen, '¥')}</p></div> },
         { accessorKey: 'status', header: 'Статус', cell: ({ getValue }) => <Status value={getValue()} /> },
         { id: 'action', header: '', cell: ({ row }) => <button disabled={payMutation.isPending || row.original.status !== 'pending'} onClick={(e) => { e.stopPropagation(); payMutation.mutate(row.original.id); }} className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">{payMutation.isPending ? '…' : 'Оплатить'}</button> },
     ];
     const transactionColumns = [
-        { accessorKey: 'account', header: 'Счёт' },
+        { accessorKey: 'account', header: 'Банковский счёт' },
         { accessorKey: 'amount_cny_fen', header: 'Сумма', cell: ({ getValue }) => money(getValue(), '¥') },
         { accessorKey: 'status', header: 'Статус', cell: ({ getValue }) => <Status value={getValue()} /> },
     ];
@@ -96,13 +104,16 @@ export default function Dashboard() {
 
     const sidebarContent = () => {
         if (!sidebar) return null;
-        const { type, data } = sidebar;
+        const { type } = sidebar;
+        const data = sidebar.type === 'deal'
+            ? deals.find((deal) => deal.id === sidebar.data.id) ?? sidebar.data
+            : sidebar.data;
 
         if (type === 'deal') return <>
             <DetailList entries={[
                 ['ID', data.id],
                 ['Поставщик', data.exporter?.name],
-                ['Счёт', data.exporter?.bank_account],
+                ['Банковский счёт', data.exporter?.bank_account],
                 ['Сумма CNY', money(data.amount_cny_fen, '¥')],
                 ['Сумма RUB', money(data.amount_rub_kopeks, '₽')],
                 ['Статус', <Status key="s" value={data.status} />],
@@ -122,7 +133,7 @@ export default function Dashboard() {
 
         if (type === 'transaction') return <DetailList entries={[
             ['ID', data.id],
-            ['Счёт', data.account],
+            ['Банковский счёт', data.account],
             ['Сумма', money(data.amount_cny_fen, '¥')],
             ['Статус', <Status key="s" value={data.status} />],
             ['Ключ идемпотентности', data.idempotency_key],
@@ -190,5 +201,10 @@ export default function Dashboard() {
         </div>
 
         <Sidebar item={sidebar} onClose={() => setSidebar(null)}>{sidebarContent()}</Sidebar>
+
+        {toast && <div role="alert" className="fixed bottom-5 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-xl bg-rose-100 px-5 py-3 text-sm font-medium text-rose-700 shadow-lg">
+            <span>{toast}</span>
+            <button aria-label="Закрыть уведомление" className="rounded-full px-1 text-rose-500 hover:text-rose-700" onClick={() => setToast(null)}>×</button>
+        </div>}
     </main>;
 }

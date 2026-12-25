@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Jobs\SendExporterPayment;
 use App\Models\BankTransfer;
 use App\Models\Deal;
+use App\Models\Importer;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -77,6 +78,31 @@ final class DashboardApiTest extends TestCase
         $second->assertAccepted()->assertJsonPath('payment_id', $first->json('payment_id'));
         Queue::assertPushed(SendExporterPayment::class, 2);
         $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_payment_returns_422_when_importer_balance_is_insufficient(): void
+    {
+        Queue::fake();
+        $importer = Importer::factory()->create(['balance_rub_kopeks' => 100]);
+        $deal = Deal::factory()->create(['importer_id' => $importer->id, 'amount_rub_kopeks' => 7_500]);
+
+        $this->postJson('/deals/'.$deal->id.'/pay')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Недостаточно средств на балансе импортёра.');
+        $this->assertDatabaseHas('importers', ['id' => $importer->id, 'balance_rub_kopeks' => 100]);
+        $this->assertDatabaseCount('payments', 0);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_payment_returns_409_when_payment_is_already_processing(): void
+    {
+        Queue::fake();
+        $deal = Deal::factory()->create();
+        $this->withHeaders(['Idempotency-Key' => 'first'])->postJson('/deals/'.$deal->id.'/pay')->assertAccepted();
+
+        $this->withHeaders(['Idempotency-Key' => 'second'])->postJson('/deals/'.$deal->id.'/pay')
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Оплата по этой сделке уже запущена.');
     }
 
     public function test_payment_endpoint_returns_not_found_for_unknown_payment(): void
