@@ -13,6 +13,7 @@ final class TopUpBankAccountRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, list<string>> */
     public function rules(): array
     {
         return [

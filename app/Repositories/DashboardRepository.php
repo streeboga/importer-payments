@@ -28,11 +28,13 @@ final class DashboardRepository
         return Payment::query()->count();
     }
 
+    /** @return Collection<int, Importer> */
     public function importers(): Collection
     {
         return Importer::query()->orderBy('name')->get();
     }
 
+    /** @return Collection<int, Exporter> */
     public function exporters(): Collection
     {
         return Exporter::query()->orderBy('name')->get();

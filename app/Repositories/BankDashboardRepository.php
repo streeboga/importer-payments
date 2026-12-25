@@ -10,11 +10,13 @@ use Illuminate\Database\Eloquent\Collection;
 
 final class BankDashboardRepository
 {
+    /** @return Collection<int, Exporter> */
     public function accounts(): Collection
     {
         return Exporter::query()->orderBy('name')->get();
     }
 
+    /** @return Collection<int, BankTransfer> */
     public function transactions(): Collection
     {
         return BankTransfer::query()->latest()->limit(50)->get();

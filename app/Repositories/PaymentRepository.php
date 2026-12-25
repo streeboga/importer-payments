@@ -8,6 +8,7 @@ use App\Models\Payment;
 
 final class PaymentRepository
 {
+    /** @param array<string, mixed> $attributes */
     public function create(array $attributes): Payment
     {
         return Payment::query()->create($attributes);
@@ -31,6 +32,7 @@ final class PaymentRepository
             ->findOrFail($id);
     }
 
+    /** @param array<string, mixed> $extra */
     public function updateStatus(int $id, string $status, array $extra = []): void
     {
         Payment::query()->whereKey($id)->update(array_merge(

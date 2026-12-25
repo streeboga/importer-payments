@@ -9,6 +9,7 @@ use App\Models\Payment;
 
 final class DealRepository
 {
+    /** @param array<string, mixed> $attributes */
     public function createPending(array $attributes): Deal
     {
         return Deal::query()->create($attributes)->load(['importer', 'exporter', 'payment']);

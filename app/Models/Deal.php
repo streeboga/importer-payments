@@ -10,7 +10,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $importer_id
+ * @property int $exporter_id
+ * @property int $amount_cny_fen
+ * @property int $amount_rub_kopeks
+ * @property DealStatus $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Importer $importer
+ * @property-read Exporter $exporter
+ * @property-read Payment|null $payment
+ */
 class Deal extends Model
 {
     /** @use HasFactory<DealFactory> */
@@ -33,16 +47,19 @@ class Deal extends Model
         ];
     }
 
+    /** @return BelongsTo<Importer, $this> */
     public function importer(): BelongsTo
     {
         return $this->belongsTo(Importer::class);
     }
 
+    /** @return BelongsTo<Exporter, $this> */
     public function exporter(): BelongsTo
     {
         return $this->belongsTo(Exporter::class);
     }
 
+    /** @return HasOne<Payment, $this> */
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\BankTransfer;
-use App\Repositories\BankTransferRepository;
 use App\Repositories\SettingRepository;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -13,10 +12,7 @@ use Illuminate\Support\Facades\Http;
 
 final class FakeBankClient
 {
-    public function __construct(
-        private readonly BankTransferRepository $transfers,
-        private readonly SettingRepository $settings,
-    ) {}
+    public function __construct(private readonly SettingRepository $settings) {}
 
     public function transfer(string $key, string $account, int $amountCnyFen): BankTransfer
     {

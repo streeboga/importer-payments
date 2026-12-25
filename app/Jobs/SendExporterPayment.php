@@ -29,6 +29,7 @@ final class SendExporterPayment implements ShouldQueue
 
     public function __construct(public readonly int $paymentId) {}
 
+    /** @return list<int> */
     public function backoff(): array
     {
         return [10, 30, 120, 300];

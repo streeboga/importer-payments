@@ -16,6 +16,7 @@ final class DealCreationService
         private readonly SettingRepository $settings,
     ) {}
 
+    /** @param array<string, mixed> $attributes */
     public function create(array $attributes): Deal
     {
         $rateKopecks = $this->settings->current()->cny_rub_rate_kopecks;

@@ -14,6 +14,7 @@ final class DashboardService
         private readonly SettingRepository $settings,
     ) {}
 
+    /** @return array<string, mixed> */
     public function show(): array
     {
         return [

@@ -82,7 +82,7 @@ php artisan queue:work database   # worker для payment jobs
 ```bash
 php artisan test --compact
 vendor/bin/pint --dirty
-vendor/bin/phpstan analyse
+vendor/bin/phpstan analyse --memory-limit=1G   # Larastan level 8; herd-lite PHP падает на parallel worker — используйте homebrew PHP
 vendor/bin/deptrac analyse --no-progress
 npm run build
 ```
